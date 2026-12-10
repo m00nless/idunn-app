@@ -17,6 +17,7 @@
   min-height: 100vh;
   min-height: 100dvh;
 
+  color: var(--color-text);
   background-color: var(--color-background);
 }
 
@@ -35,22 +36,46 @@
   min-height: var(--header-height);
   padding: var(--space-3) var(--space-4);
 
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  color: var(--color-nav-text);
+  background-color: var(--color-nav-background);
+
+  border-bottom: 1px solid var(--color-nav-border);
 
   position: sticky;
   top: 0;
   z-index: var(--z-header);
 }
 
+.home-layout__header :focus-visible {
+  outline-color: var(--color-nav-focus);
+}
+
+/* ========================================
+   MOBILE BRAND
+   ======================================== */
+
 .home-layout__mobile-brand {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
+
+  color: var(--color-nav-icon);
+
   letter-spacing: -0.05em;
 }
 
+/* ========================================
+   HOME NAME
+   ======================================== */
+
 .home-layout__home-name {
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--color-nav-text);
+
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -61,6 +86,7 @@
 
 .home-layout__main {
   grid-area: main;
+
   min-width: 0;
 
   padding: var(--space-4);
@@ -69,72 +95,8 @@
 .home-layout__content {
   width: 100%;
   max-width: var(--content-max-width);
+
   margin-inline: auto;
-}
-
-/* ========================================
-   BOTTOM NAVIGATION
-   ======================================== */
-
-.home-layout__bottom-nav {
-  grid-area: bottom-nav;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: var(--space-2);
-
-  padding: var(--space-2);
-  padding-bottom: max(
-    var(--space-2),
-    env(safe-area-inset-bottom)
-  );
-
-  background-color: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-header);
-}
-
-.home-layout__bottom-link {
-  flex: 1;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: var(--control-height);
-  padding: var(--space-2);
-
-  border-radius: var(--radius-control);
-
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  text-decoration: none;
-}
-
-.home-layout__bottom-link.is-active {
-  background-color: var(--color-success-soft);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
-/* ========================================
-   HOVER
-   ======================================== */
-
-@media (hover: hover) {
-  .home-layout__nav-link:not(.is-active):hover {
-    background-color: rgb(255 255 255 / 8%);
-    color: var(--color-surface);
-  }
-
-  .home-layout__bottom-link:hover {
-    color: var(--color-primary);
-  }
 }
 
 /* ========================================
@@ -168,21 +130,8 @@
       "sidebar main";
   }
 
-  .home-layout__sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-
-    position: sticky;
-    top: 0;
-
-    height: 100vh;
-    height: 100dvh;
-    overflow-y: auto;
-
-    padding: var(--space-6);
-
-    background-color: var(--color-forest);
+  .home-layout__header {
+    border-left: 1px solid var(--color-nav-border);
   }
 
   .home-layout__mobile-brand {
@@ -191,9 +140,5 @@
 
   .home-layout__main {
     padding: var(--space-8);
-  }
-
-  .home-layout__bottom-nav {
-    display: none;
   }
 }

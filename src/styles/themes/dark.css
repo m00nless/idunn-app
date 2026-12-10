@@ -1,0 +1,77 @@
+
+/* ========================================
+   FOREST DARK
+   ======================================== */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* SUPERFICIES */
+
+  --color-background: var(--color-forest-inner);
+  --color-surface: var(--color-forest-raised);
+  --color-surface-hover: #2b4a3b;
+  --color-surface-raised: #294a3b;
+
+  --color-border: #385445;
+  --color-border-strong: #769383;
+
+  /* TEXTOS */
+
+  --color-text: var(--color-cream);
+  --color-text-secondary: var(--color-mist);
+
+  /* ACCION PRINCIPAL */
+
+  --color-primary: var(--color-leaf);
+  --color-primary-hover: #a9e3be;
+  --color-on-primary: var(--color-forest);
+
+  --color-action-text: var(--color-leaf);
+
+  /* ACCION SECUNDARIA */
+
+  --color-secondary-background: var(--color-surface);
+  --color-secondary-hover: var(--color-dark-hover);
+
+  /* EXITO */
+
+  --color-success: var(--color-leaf);
+  --color-success-soft: #264b37;
+  --color-on-success: var(--color-forest);
+
+  /* ADVERTENCIA */
+
+  --color-warning: var(--color-gold);
+  --color-warning-soft: #493c20;
+  --color-on-warning: #523a09;
+
+  /* PELIGRO */
+
+  --color-danger: var(--color-apple);
+  --color-danger-hover: #ff917a;
+  --color-danger-soft: #4a2d27;
+  --color-on-danger: var(--color-forest);
+
+  /* CONTROLES DESACTIVADOS */
+
+  --color-disabled-background: #345345;
+  --color-disabled-text: var(--color-mist);
+
+  /* FORMULARIOS */
+
+  --color-input-background: var(--color-surface);
+  --color-input-border: var(--color-border-strong);
+  --color-placeholder: var(--color-text-secondary);
+
+  /* ACCESIBILIDAD */
+
+  --color-focus: var(--color-leaf);
+
+  /* SOMBRAS */
+
+  --shadow-sm: 0 2px 6px rgb(0 0 0 / 12%);
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 18%);
+  --shadow-lg: 0 8px 32px rgb(0 0 0 / 24%);
+}

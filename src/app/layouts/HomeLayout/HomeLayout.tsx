@@ -1,8 +1,8 @@
 
-import { NavLink, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
 
 import { Sidebar } from '../Sidebar'
-import { homeNavigation } from '../../navigation/homeNavigation'
+import { BottomNavigation } from '../BottomNavigation'
 
 import './HomeLayout.css'
 
@@ -25,33 +25,14 @@ export function HomeLayout() {
         </span>
       </header>
 
-      {/* Contenido */}
+      {/* Contenido de la página */}
       <main className="home-layout__main">
         <div className="home-layout__content">
           <Outlet />
         </div>
       </main>
 
-      {/* Navegación móvil */}
-      <nav
-        className="home-layout__bottom-nav"
-        aria-label="Navegación móvil"
-      >
-        {homeNavigation.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) =>
-              `home-layout__bottom-link${
-                isActive ? ' is-active' : ''
-              }`
-            }
-          >
-            {item.shortLabel}
-          </NavLink>
-        ))}
-      </nav>
+      <BottomNavigation />
 
     </div>
   )

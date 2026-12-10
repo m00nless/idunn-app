@@ -1,7 +1,13 @@
 
+/* ========================================
+   DOCUMENTO
+   ======================================== */
+
 html {
   font-size: 100%;
-  color-scheme: light;
+
+  color: var(--color-text);
+  background-color: var(--color-background);
 }
 
 body {
@@ -14,7 +20,9 @@ body {
   background-color: var(--color-background);
 }
 
-/* Tipografía */
+/* ========================================
+   TIPOGRAFIA
+   ======================================== */
 
 h1,
 h2,
@@ -23,7 +31,7 @@ h4,
 h5,
 h6 {
   font-weight: var(--font-weight-bold);
-  color: var(--color-text);
+  color: inherit;
 }
 
 h1 {
@@ -46,10 +54,12 @@ small {
   line-height: 1.4;
 }
 
-/* Enlaces */
+/* ========================================
+   ENLACES
+   ======================================== */
 
 a {
-  color: var(--color-primary);
+  color: var(--color-action-text);
   text-underline-offset: 3px;
 }
 
@@ -59,21 +69,48 @@ a {
   }
 }
 
-/* Accesibilidad */
+/* ========================================
+   FORMULARIOS
+   ======================================== */
+
+input,
+textarea,
+select {
+  color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+
+/* ========================================
+   ACCESIBILIDAD
+   ======================================== */
 
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-/* Selección de texto */
+/* ========================================
+   SELECCION DE TEXTO
+   ======================================== */
 
 ::selection {
   color: var(--color-forest);
   background-color: var(--color-leaf);
 }
 
-/* Movimiento reducido */
+/* ========================================
+   MOVIMIENTO REDUCIDO
+   ======================================== */
 
 @media (prefers-reduced-motion: reduce) {
   *,
