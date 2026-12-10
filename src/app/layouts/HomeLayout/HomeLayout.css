@@ -1,0 +1,220 @@
+
+/* ========================================
+   HOME LAYOUT - MOBILE FIRST
+   ======================================== */
+
+.home-layout {
+  display: grid;
+
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+
+  grid-template-areas:
+    "header"
+    "main"
+    "bottom-nav";
+
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  color: var(--color-text);
+  background-color: var(--color-background);
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.home-layout__header {
+  grid-area: header;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  min-width: 0;
+  min-height: var(--header-height);
+
+  padding: var(--space-3) var(--space-4);
+
+  color: var(--color-nav-text);
+  background-color: var(--color-nav-background);
+
+  border-bottom: 1px solid var(--color-nav-border);
+
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+}
+
+.home-layout__header :focus-visible {
+  outline-color: var(--color-nav-focus);
+}
+
+/* ========================================
+   MOBILE BRAND
+   ======================================== */
+
+.home-layout__mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  flex-shrink: 0;
+
+  color: var(--color-nav-icon);
+}
+
+.home-layout__mobile-brand svg {
+  flex-shrink: 0;
+}
+
+.home-layout__mobile-brand span {
+  color: var(--color-nav-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+
+  letter-spacing: -0.05em;
+}
+
+/* ========================================
+   CURRENT HOME
+   ======================================== */
+
+.home-layout__home {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  margin-left: auto;
+}
+
+.home-layout__home svg {
+  flex-shrink: 0;
+
+  color: var(--color-nav-icon);
+}
+
+.home-layout__home-name {
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--color-nav-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   HEADER ACTIONS
+   ======================================== */
+
+.home-layout__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   MAIN CONTENT
+   ======================================== */
+
+.home-layout__main {
+  grid-area: main;
+
+  min-width: 0;
+
+  padding: var(--space-4);
+}
+
+.home-layout__content {
+  width: 100%;
+  max-width: var(--content-max-width);
+
+  margin-inline: auto;
+}
+
+/* ========================================
+   SMALL MOBILE
+   ======================================== */
+
+@media (max-width: 359px) {
+  .home-layout__header {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .home-layout__home svg {
+    display: none;
+  }
+}
+
+/* ========================================
+   TABLET
+   ======================================== */
+
+@media (min-width: 640px) {
+  .home-layout__main {
+    padding: var(--space-6);
+  }
+
+  .home-layout__header {
+    gap: var(--space-4);
+    padding-inline: var(--space-6);
+  }
+
+  .home-layout__header-actions {
+    gap: var(--space-3);
+  }
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .home-layout {
+    grid-template-columns:
+      var(--sidebar-width)
+      minmax(0, 1fr);
+
+    grid-template-rows: auto 1fr;
+
+    grid-template-areas:
+      "sidebar header"
+      "sidebar main";
+  }
+
+  .home-layout__header {
+    border-left: 1px solid var(--color-nav-border);
+  }
+
+  .home-layout__mobile-brand {
+    display: none;
+  }
+
+  .home-layout__home {
+    margin-left: 0;
+  }
+
+  .home-layout__home-name {
+    font-size: var(--font-size-base);
+  }
+
+  .home-layout__header-actions {
+    margin-left: auto;
+  }
+
+  .home-layout__main {
+    padding: var(--space-8);
+  }
+}

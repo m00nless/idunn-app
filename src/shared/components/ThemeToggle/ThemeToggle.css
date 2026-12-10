@@ -1,0 +1,92 @@
+
+/* ========================================
+   THEME TOGGLE - BASE
+   ======================================== */
+
+.idunn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--control-height);
+  height: var(--control-height);
+
+  flex-shrink: 0;
+
+  padding: 0;
+
+  color: var(--color-nav-icon);
+  background-color: var(--color-nav-surface);
+
+  border: var(--border-width) solid var(--color-nav-border);
+  border-radius: var(--radius-control);
+
+  cursor: pointer;
+  user-select: none;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+/* ========================================
+   ICON
+   ======================================== */
+
+.idunn-theme-toggle svg {
+  flex-shrink: 0;
+
+  transition:
+    transform var(--transition-normal);
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-theme-toggle:hover {
+    color: var(--color-nav-text);
+    background-color: var(--color-nav-hover);
+    border-color: var(--color-nav-icon);
+  }
+
+  .idunn-theme-toggle:hover svg {
+    transform: rotate(15deg);
+  }
+}
+
+/* ========================================
+   ACTIVE
+   ======================================== */
+
+.idunn-theme-toggle:active {
+  transform: scale(0.94);
+}
+
+/* ========================================
+   FOCUS
+   ======================================== */
+
+.idunn-theme-toggle:focus-visible {
+  outline: 3px solid var(--color-nav-focus);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-theme-toggle,
+  .idunn-theme-toggle svg {
+    transition: none;
+  }
+
+  .idunn-theme-toggle:active,
+  .idunn-theme-toggle:hover svg {
+    transform: none;
+  }
+}
