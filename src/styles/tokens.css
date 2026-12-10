@@ -33,6 +33,10 @@
 
   --color-focus: var(--color-primary);
 
+  --color-dark-surface: #183a2d;
+  --color-dark-border: #345345;
+  --color-dark-hover: #234b39;
+
   /* ========================================
      TIPOGRAFÍA
      ======================================== */

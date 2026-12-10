@@ -1,0 +1,228 @@
+
+/* ========================================
+   SIDEBAR - BASE
+   ======================================== */
+
+.idunn-sidebar {
+  display: none;
+  grid-area: sidebar;
+}
+
+/* ========================================
+   BRAND
+   ======================================== */
+
+.idunn-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  color: var(--color-leaf);
+}
+
+.idunn-sidebar__brand span {
+  color: var(--color-surface);
+
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+
+  letter-spacing: -0.05em;
+}
+
+/* ========================================
+   HOME
+   ======================================== */
+
+.idunn-sidebar__home {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  padding: var(--space-3);
+
+  background-color: var(--color-dark-surface);
+  border: 1px solid var(--color-dark-border);
+  border-radius: var(--radius-card);
+}
+
+.idunn-sidebar__home-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  color: var(--color-leaf);
+  background-color: var(--color-dark-border);
+  border-radius: var(--radius-control);
+}
+
+.idunn-sidebar__home-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.idunn-sidebar__home-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.idunn-sidebar__home-description {
+  color: var(--color-leaf);
+  font-size: var(--font-size-xs);
+}
+
+/* ========================================
+   NAVIGATION
+   ======================================== */
+
+.idunn-sidebar__navigation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.idunn-sidebar__section-title {
+  padding-inline: var(--space-3);
+  margin-bottom: var(--space-2);
+
+  color: var(--color-leaf);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.idunn-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  min-height: var(--control-height);
+  padding: var(--space-3);
+
+  color: var(--color-surface);
+  text-decoration: none;
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  border-radius: var(--radius-control);
+
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.idunn-sidebar__link svg {
+  color: var(--color-leaf);
+  flex-shrink: 0;
+}
+
+/* ========================================
+   ACTIVE
+   ======================================== */
+
+.idunn-sidebar__link.is-active {
+  background-color: var(--color-leaf);
+  color: var(--color-forest);
+
+  font-weight: var(--font-weight-semibold);
+}
+
+.idunn-sidebar__link.is-active svg {
+  color: var(--color-forest);
+}
+
+/* ========================================
+   HOVER AND FOCUS
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-sidebar__link:not(.is-active):hover {
+    background-color: var(--color-dark-hover);
+    color: var(--color-surface);
+  }
+
+  .idunn-sidebar__link.is-active:hover {
+    color: var(--color-forest);
+  }
+}
+
+.idunn-sidebar__link:focus-visible {
+  outline-color: var(--color-leaf);
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.idunn-sidebar__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  margin-top: auto;
+  padding-top: var(--space-4);
+
+  color: var(--color-leaf);
+  border-top: 1px solid var(--color-dark-border);
+}
+
+.idunn-sidebar__footer svg {
+  flex-shrink: 0;
+}
+
+.idunn-sidebar__footer-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.idunn-sidebar__footer-info span {
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.idunn-sidebar__footer-info small {
+  color: var(--color-leaf);
+  font-size: var(--font-size-xs);
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .idunn-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+
+    position: sticky;
+    top: 0;
+
+    height: 100vh;
+    height: 100dvh;
+
+    overflow-y: auto;
+
+    padding: var(--space-6);
+
+    background-color: var(--color-forest);
+  }
+}
