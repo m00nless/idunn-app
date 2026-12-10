@@ -1,0 +1,87 @@
+
+html {
+  font-size: 100%;
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+
+  color: var(--color-text);
+  background-color: var(--color-background);
+}
+
+/* Tipografía */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+h1 {
+  font-size: var(--font-size-2xl);
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: var(--font-size-xl);
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: var(--font-size-lg);
+  line-height: 1.35;
+}
+
+small {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+/* Enlaces */
+
+a {
+  color: var(--color-primary);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+/* Accesibilidad */
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Selección de texto */
+
+::selection {
+  color: var(--color-forest);
+  background-color: var(--color-leaf);
+}
+
+/* Movimiento reducido */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
