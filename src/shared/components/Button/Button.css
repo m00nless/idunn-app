@@ -1,6 +1,6 @@
 
 /* ========================================
-   BASE
+   BUTTON - BASE
    ======================================== */
 
 .idunn-button {
@@ -35,25 +35,25 @@
    ======================================== */
 
 .idunn-button--primary {
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background-color: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .idunn-button--secondary {
-  color: var(--color-primary);
-  background-color: var(--color-surface);
+  color: var(--color-action-text);
+  background-color: var(--color-secondary-background);
   border-color: var(--color-primary);
 }
 
 .idunn-button--danger {
-  color: var(--color-surface);
+  color: var(--color-on-danger);
   background-color: var(--color-danger);
   border-color: var(--color-danger);
 }
 
 .idunn-button--ghost {
-  color: var(--color-primary);
+  color: var(--color-action-text);
   background-color: transparent;
   border-color: transparent;
 }
@@ -69,7 +69,7 @@
   }
 
   .idunn-button--secondary:not(:disabled):hover {
-    background-color: var(--color-cream);
+    background-color: var(--color-secondary-hover);
     border-color: var(--color-primary-hover);
     color: var(--color-primary-hover);
   }
@@ -86,7 +86,7 @@
 }
 
 /* ========================================
-   TAMAÑOS
+   TAMANOS
    ======================================== */
 
 .idunn-button--sm {
@@ -122,9 +122,9 @@
 }
 
 .idunn-button:disabled:not(.idunn-button--loading) {
-  color: var(--color-text-secondary);
-  background-color: var(--color-border);
-  border-color: var(--color-border);
+  color: var(--color-disabled-text);
+  background-color: var(--color-disabled-background);
+  border-color: var(--color-disabled-background);
 }
 
 /* ========================================
