@@ -1,0 +1,202 @@
+
+/* ========================================
+   BASE
+   ======================================== */
+
+.idunn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  min-height: var(--control-height);
+  max-width: 100%;
+
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  text-align: center;
+
+  cursor: pointer;
+  user-select: none;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+/* ========================================
+   VARIANTES
+   ======================================== */
+
+.idunn-button--primary {
+  color: var(--color-surface);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.idunn-button--secondary {
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
+.idunn-button--danger {
+  color: var(--color-surface);
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.idunn-button--ghost {
+  color: var(--color-primary);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-button--primary:not(:disabled):hover {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+
+  .idunn-button--secondary:not(:disabled):hover {
+    background-color: var(--color-cream);
+    border-color: var(--color-primary-hover);
+    color: var(--color-primary-hover);
+  }
+
+  .idunn-button--danger:not(:disabled):hover {
+    background-color: var(--color-danger-hover);
+    border-color: var(--color-danger-hover);
+  }
+
+  .idunn-button--ghost:not(:disabled):hover {
+    background-color: var(--color-success-soft);
+    color: var(--color-primary-hover);
+  }
+}
+
+/* ========================================
+   TAMAÑOS
+   ======================================== */
+
+.idunn-button--sm {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.idunn-button--md {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-base);
+}
+
+.idunn-button--lg {
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--font-size-lg);
+}
+
+/* ========================================
+   ESTADOS
+   ======================================== */
+
+.idunn-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.idunn-button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.idunn-button:disabled {
+  cursor: not-allowed;
+}
+
+.idunn-button:disabled:not(.idunn-button--loading) {
+  color: var(--color-text-secondary);
+  background-color: var(--color-border);
+  border-color: var(--color-border);
+}
+
+/* ========================================
+   MODIFICADORES
+   ======================================== */
+
+.idunn-button--full-width {
+  width: 100%;
+}
+
+.idunn-button--loading:disabled {
+  cursor: wait;
+}
+
+.idunn-button__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ICONOS
+   ======================================== */
+
+.idunn-button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 1.25em;
+  height: 1.25em;
+
+  flex-shrink: 0;
+}
+
+.idunn-button__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ========================================
+   SPINNER
+   ======================================== */
+
+.idunn-button__spinner {
+  width: 1.125em;
+  height: 1.125em;
+
+  flex-shrink: 0;
+
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+
+  animation: idunn-button-spin 700ms linear infinite;
+}
+
+@keyframes idunn-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================
+   ACCESIBILIDAD
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-button__spinner {
+    animation: none;
+  }
+
+  .idunn-button:not(:disabled):active {
+    transform: none;
+  }
+}
