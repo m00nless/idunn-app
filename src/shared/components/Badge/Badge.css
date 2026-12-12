@@ -1,0 +1,127 @@
+
+/* ========================================
+   BADGE - BASE
+   ======================================== */
+
+.idunn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+
+  max-width: 100%;
+  min-width: 0;
+
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* ========================================
+   SUCCESS
+   ======================================== */
+
+.idunn-badge--success {
+  color: var(--color-action-text);
+  background-color: var(--color-success-soft);
+}
+
+/* ========================================
+   WARNING
+   ======================================== */
+
+.idunn-badge--warning {
+  color: var(--color-on-warning);
+  background-color: var(--color-warning);
+}
+
+/* ========================================
+   DANGER
+   ======================================== */
+
+.idunn-badge--danger {
+  color: var(--color-danger-hover);
+  background-color: var(--color-danger-soft);
+}
+
+/* ========================================
+   NEUTRAL
+   ======================================== */
+
+.idunn-badge--neutral {
+  color: var(--color-disabled-text);
+  background-color: var(--color-disabled-background);
+}
+
+/* ========================================
+   FEATURED
+   ======================================== */
+
+.idunn-badge--featured {
+  color: var(--color-featured-text);
+  background-color: var(--color-featured);
+
+  border-color: var(--color-featured-border);
+}
+
+/* ========================================
+   OUTLINE
+   ======================================== */
+
+.idunn-badge--outline {
+  color: var(--color-text-secondary);
+  background-color: transparent;
+
+  border-color: var(--color-border-strong);
+}
+
+/* ========================================
+   SIZES
+   ======================================== */
+
+.idunn-badge--sm {
+  padding: 2px var(--space-2);
+
+  font-size: var(--font-size-xs);
+}
+
+.idunn-badge--md {
+  padding: var(--space-1) var(--space-3);
+
+  font-size: var(--font-size-sm);
+}
+
+/* ========================================
+   ICON
+   ======================================== */
+
+.idunn-badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 1.15em;
+  height: 1.15em;
+
+  flex-shrink: 0;
+}
+
+.idunn-badge__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ========================================
+   LABEL
+   ======================================== */
+
+.idunn-badge__label {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
