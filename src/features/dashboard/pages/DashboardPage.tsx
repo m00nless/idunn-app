@@ -1,5 +1,7 @@
+
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
+import { PageHeader } from '../../../shared/components/PageHeader'
 
 import './DashboardPage.css'
 
@@ -7,13 +9,11 @@ export function DashboardPage() {
   return (
     <section className="dashboard-page">
 
-      <header className="dashboard-page__header">
-        <h1>Tu hogar, tu equilibrio.</h1>
-
-        <p>
-          Todo lo que necesitas, en un solo lugar.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Bienvenido a casa"
+        title="Tu hogar, tu equilibrio."
+        description="Todo lo que necesitas, en un solo lugar."
+      />
 
       <div className="dashboard-page__grid">
 
