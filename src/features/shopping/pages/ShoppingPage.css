@@ -1,0 +1,69 @@
+
+/* ========================================
+   SHOPPING PAGE - BASE
+   ======================================== */
+
+.shopping-page {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-6);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   TEMPORARY COMPONENT DEMO
+   ======================================== */
+
+.shopping-page__demo {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-5);
+
+  width: 100%;
+  max-width: 640px;
+}
+
+.shopping-page__demo-heading {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+}
+
+.shopping-page__demo-heading h2 {
+  margin: 0;
+
+  color: var(--card-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+}
+
+.shopping-page__demo-heading p {
+  margin: 0;
+
+  color: var(--card-text-secondary);
+
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .shopping-page {
+    gap: var(--space-8);
+  }
+
+  .shopping-page__demo {
+    gap: var(--space-6);
+  }
+}

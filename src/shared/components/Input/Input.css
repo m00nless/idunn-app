@@ -1,0 +1,326 @@
+
+/* ========================================
+   INPUT - BASE
+   ======================================== */
+
+.idunn-input {
+  --input-height: var(--control-height);
+  --input-padding: var(--space-3);
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   LABEL
+   ======================================== */
+
+.idunn-input__label {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-1);
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-normal);
+}
+
+.idunn-input__required {
+  color: var(--color-danger);
+}
+
+/* ========================================
+   CONTROL
+   ======================================== */
+
+.idunn-input__control {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+  min-height: var(--input-height);
+
+  padding-inline: var(--input-padding);
+
+  color: var(--color-text);
+  background-color: var(--color-input-background);
+
+  border:
+    var(--border-width) solid
+    var(--color-input-border);
+
+  border-radius: var(--radius-control);
+
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* ========================================
+   NATIVE INPUT
+   ======================================== */
+
+.idunn-input__field {
+  flex: 1;
+
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--input-height) - 2px);
+
+  padding: var(--space-2) 0;
+
+  color: inherit;
+  background-color: transparent;
+
+  border: none;
+  border-radius: 0;
+
+  font-family: var(--font-sans);
+
+  /*
+   * Keep the font at 16px to prevent
+   * automatic zoom on mobile browsers.
+   */
+
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+
+  line-height: var(--line-height-normal);
+
+  outline: none;
+}
+
+.idunn-input__field::placeholder {
+  color: var(--color-placeholder);
+
+  opacity: 1;
+}
+
+.idunn-input__field:focus {
+  outline: none;
+}
+
+.idunn-input__field:focus-visible {
+  outline: none;
+}
+
+/* ========================================
+   ICONS
+   ======================================== */
+
+.idunn-input__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  color: var(--color-text-secondary);
+
+  pointer-events: none;
+}
+
+.idunn-input__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ========================================
+   HELPER TEXT
+   ======================================== */
+
+.idunn-input__helper {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-input:not(.idunn-input--disabled)
+  :not(.idunn-input__field)
+  > .idunn-input__field {
+    cursor: text;
+  }
+
+  .idunn-input:not(.idunn-input--disabled)
+  .idunn-input__control:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+/* ========================================
+   FOCUS
+   ======================================== */
+
+.idunn-input__control:focus-within {
+  border-color: var(--color-focus);
+
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.idunn-input__control:focus-within
+.idunn-input__icon {
+  color: var(--color-action-text);
+}
+
+/* ========================================
+   ERROR STATE
+   ======================================== */
+
+.idunn-input--error
+.idunn-input__control {
+  border-color: var(--color-danger);
+}
+
+.idunn-input--error
+.idunn-input__control:hover {
+  border-color: var(--color-danger);
+}
+
+.idunn-input--error
+.idunn-input__control:focus-within {
+  border-color: var(--color-danger);
+  outline-color: var(--color-danger);
+}
+
+.idunn-input__icon--error,
+.idunn-input--error
+.idunn-input__control:focus-within
+.idunn-input__icon--error {
+  color: var(--color-danger);
+}
+
+.idunn-input__error {
+  margin: 0;
+
+  color: var(--color-danger);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   DISABLED STATE
+   ======================================== */
+
+.idunn-input--disabled
+.idunn-input__control {
+  color: var(--color-disabled-text);
+
+  background-color:
+    var(--color-disabled-background);
+
+  border-color: var(--color-border);
+
+  cursor: not-allowed;
+}
+
+.idunn-input--disabled
+.idunn-input__label,
+.idunn-input--disabled
+.idunn-input__icon {
+  color: var(--color-disabled-text);
+}
+
+.idunn-input--disabled
+.idunn-input__field {
+  color: var(--color-disabled-text);
+
+  -webkit-text-fill-color:
+    var(--color-disabled-text);
+
+  opacity: 1;
+
+  cursor: not-allowed;
+}
+
+/* ========================================
+   READ ONLY
+   ======================================== */
+
+.idunn-input__field[readonly] {
+  cursor: default;
+}
+
+/* ========================================
+   SIZES
+   ======================================== */
+
+.idunn-input--sm {
+  --input-height: 36px;
+  --input-padding: var(--space-2);
+
+  gap: var(--space-1);
+}
+
+.idunn-input--sm
+.idunn-input__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.idunn-input--md {
+  --input-height: var(--control-height);
+  --input-padding: var(--space-3);
+}
+
+.idunn-input--lg {
+  --input-height: 52px;
+  --input-padding: var(--space-4);
+}
+
+.idunn-input--lg
+.idunn-input__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ========================================
+   FULL WIDTH
+   ======================================== */
+
+.idunn-input--full-width {
+  width: 100%;
+}
+
+/* ========================================
+   MOBILE TOUCH TARGETS
+   ======================================== */
+
+@media (pointer: coarse) {
+  .idunn-input--sm {
+    --input-height: var(--control-height);
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-input__control {
+    transition: none;
+  }
+}
