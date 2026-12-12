@@ -14,163 +14,32 @@
 }
 
 /* ========================================
-   SHOPPING GROUP
+   ACTION FEEDBACK
    ======================================== */
 
-.shopping-page__group {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-3);
-
-  min-width: 0;
-}
-
-/* ========================================
-   GROUP HEADER
-   ======================================== */
-
-.shopping-page__group-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: var(--space-3);
-}
-
-.shopping-page__group-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-
-  gap: var(--space-2);
-
-  min-width: 0;
-}
-
-.shopping-page__group-heading svg {
-  flex-shrink: 0;
-
-  color: var(--color-action-text);
-}
-
-.shopping-page__group-heading h2 {
-  margin: 0;
-
+.shopping-page__feedback {
   color: var(--color-text);
 
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
+  background-color:
+    var(--color-warning-soft);
 
-  line-height: var(--line-height-tight);
+  border-color: var(--color-warning);
 }
 
-/* ========================================
-   GROUP COUNT
-   ======================================== */
-
-.shopping-page__group-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-width: 28px;
-  min-height: 24px;
-
-  padding: 2px var(--space-2);
-
-  color: var(--color-text-secondary);
-  background-color: var(--color-surface);
-
-  border:
-    var(--border-width) solid
-    var(--color-border);
-
-  border-radius: var(--radius-full);
-
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-
-  font-variant-numeric: tabular-nums;
-}
-
-/* ========================================
-   PRODUCT LIST
-   ======================================== */
-
-.shopping-page__items {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-3);
-
+.shopping-page__feedback p {
   margin: 0;
-  padding: 0;
-
-  list-style: none;
-}
-
-.shopping-page__items > li {
-  min-width: 0;
-}
-
-/* ========================================
-   EMPTY STATE
-   ======================================== */
-
-.shopping-page__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  gap: var(--space-4);
-
-  min-height: 160px;
-
-  text-align: center;
-}
-
-.shopping-page__empty-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 72px;
-  height: 72px;
-
-  color: var(--color-action-text);
-  background-color: var(--color-success-soft);
-
-  border-radius: var(--radius-dialog);
-}
-
-.shopping-page__empty > svg {
-  color: var(--color-action-text);
-}
-
-.shopping-page__empty h2 {
-  margin: 0;
-
-  color: var(--color-text);
-
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-
-  line-height: var(--line-height-tight);
-}
-
-.shopping-page__empty p {
-  max-width: 46ch;
-
-  margin: 0;
-
-  color: var(--color-text-secondary);
 
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 
   line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="light"]
+.shopping-page__feedback {
+  border-color: #946c16;
 }
 
 /* ========================================
@@ -198,6 +67,8 @@
 
   gap: var(--space-2);
 
+  min-width: 0;
+
   color: var(--color-text-secondary);
 
   font-size: var(--font-size-xs);
@@ -208,20 +79,22 @@
 }
 
 /* ========================================
+   SMALL MOBILE
+   ======================================== */
+
+@media (max-width: 479px) {
+  .shopping-page__footer > button {
+    width: 100%;
+  }
+}
+
+/* ========================================
    TABLET
    ======================================== */
 
 @media (min-width: 640px) {
-  .shopping-page__group-heading h2 {
-    font-size: var(--font-size-xl);
-  }
-
   .shopping-page__shared {
     font-size: var(--font-size-sm);
-  }
-
-  .shopping-page__empty {
-    min-height: 180px;
   }
 }
 
@@ -232,9 +105,5 @@
 @media (min-width: 1024px) {
   .shopping-page {
     gap: var(--space-8);
-  }
-
-  .shopping-page__group {
-    gap: var(--space-4);
   }
 }
