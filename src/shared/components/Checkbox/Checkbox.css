@@ -1,0 +1,366 @@
+
+/* ========================================
+   CHECKBOX - FOREST PREMIUM
+   ======================================== */
+
+.idunn-checkbox {
+  --checkbox-size: 24px;
+  --checkbox-icon-size: 17px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+/* ========================================
+   CONTROL
+   ======================================== */
+
+.idunn-checkbox__control {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+  min-height: var(--control-height);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   NATIVE INPUT
+   ======================================== */
+
+.idunn-checkbox__input {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+
+  margin: 0;
+  padding: 0;
+
+  overflow: hidden;
+
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+
+  white-space: nowrap;
+
+  border: 0;
+}
+
+/* ========================================
+   VISUAL INDICATOR
+   ======================================== */
+
+.idunn-checkbox__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+
+  flex-shrink: 0;
+
+  color: var(--color-on-primary);
+  background-color: var(--color-input-background);
+
+  border: 2px solid var(--color-input-border);
+  border-radius: 6px;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  pointer-events: none;
+}
+
+/* ========================================
+   STATE ICONS
+   ======================================== */
+
+.idunn-checkbox__indicator svg {
+  display: none;
+
+  width: var(--checkbox-icon-size);
+  height: var(--checkbox-icon-size);
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   CHECKED STATE
+   ======================================== */
+
+.idunn-checkbox__input:checked
++ .idunn-checkbox__indicator {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+}
+
+.idunn-checkbox__input:checked
++ .idunn-checkbox__indicator
+.idunn-checkbox__check {
+  display: block;
+}
+
+/* ========================================
+   INDETERMINATE STATE
+   ======================================== */
+
+.idunn-checkbox__input:indeterminate
++ .idunn-checkbox__indicator {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+}
+
+.idunn-checkbox__input:indeterminate
++ .idunn-checkbox__indicator
+.idunn-checkbox__check {
+  display: none;
+}
+
+.idunn-checkbox__input:indeterminate
++ .idunn-checkbox__indicator
+.idunn-checkbox__minus {
+  display: block;
+}
+
+/* ========================================
+   LABEL CONTENT
+   ======================================== */
+
+.idunn-checkbox__content {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.idunn-checkbox__label {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+.idunn-checkbox__description {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+.idunn-checkbox__required {
+  color: var(--color-danger);
+}
+
+/* ========================================
+   STRIKE THROUGH
+   ======================================== */
+
+.idunn-checkbox--strike
+.idunn-checkbox__input:checked:not(:indeterminate)
+~ .idunn-checkbox__content
+.idunn-checkbox__label {
+  color: var(--color-text-secondary);
+
+  text-decoration: line-through;
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-checkbox:not(.idunn-checkbox--disabled)
+  .idunn-checkbox__control:hover
+  .idunn-checkbox__indicator {
+    border-color: var(--color-primary);
+  }
+
+  .idunn-checkbox:not(.idunn-checkbox--disabled)
+  .idunn-checkbox__control:hover
+  .idunn-checkbox__input:checked
+  + .idunn-checkbox__indicator,
+
+  .idunn-checkbox:not(.idunn-checkbox--disabled)
+  .idunn-checkbox__control:hover
+  .idunn-checkbox__input:indeterminate
+  + .idunn-checkbox__indicator {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+}
+
+/* ========================================
+   KEYBOARD FOCUS
+   ======================================== */
+
+.idunn-checkbox__input:focus-visible
++ .idunn-checkbox__indicator {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ========================================
+   ERROR STATE
+   ======================================== */
+
+.idunn-checkbox--error
+.idunn-checkbox__input
++ .idunn-checkbox__indicator {
+  border-color: var(--color-danger);
+}
+
+.idunn-checkbox--error
+.idunn-checkbox__input:focus-visible
++ .idunn-checkbox__indicator {
+  outline-color: var(--color-danger);
+}
+
+.idunn-checkbox__error {
+  margin: 0;
+
+  padding-left: calc(
+    var(--checkbox-size) + var(--space-3)
+  );
+
+  color: var(--color-danger);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   DISABLED STATE
+   ======================================== */
+
+.idunn-checkbox--disabled
+.idunn-checkbox__control {
+  cursor: not-allowed;
+}
+
+.idunn-checkbox--disabled
+.idunn-checkbox__input
++ .idunn-checkbox__indicator {
+  color: var(--color-disabled-text);
+
+  background-color:
+    var(--color-disabled-background);
+
+  border-color: var(--color-border-strong);
+}
+
+.idunn-checkbox--disabled
+.idunn-checkbox__label,
+
+.idunn-checkbox--disabled
+.idunn-checkbox__description {
+  color: var(--color-disabled-text);
+}
+
+/* ========================================
+   SMALL SIZE
+   ======================================== */
+
+.idunn-checkbox--sm {
+  --checkbox-size: 20px;
+  --checkbox-icon-size: 14px;
+}
+
+/* ========================================
+   MEDIUM SIZE
+   ======================================== */
+
+.idunn-checkbox--md {
+  --checkbox-size: 24px;
+  --checkbox-icon-size: 17px;
+}
+
+/* ========================================
+   LARGE SIZE
+   ======================================== */
+
+.idunn-checkbox--lg {
+  --checkbox-size: 28px;
+  --checkbox-icon-size: 20px;
+}
+
+.idunn-checkbox--lg
+.idunn-checkbox__label {
+  font-size: var(--font-size-base);
+}
+
+/* ========================================
+   HIGH CONTRAST MODE
+   ======================================== */
+
+@media (forced-colors: active) {
+  .idunn-checkbox__indicator {
+    forced-color-adjust: none;
+
+    color: CanvasText;
+    background-color: Canvas;
+
+    border-color: CanvasText;
+  }
+
+  .idunn-checkbox__input:checked
+  + .idunn-checkbox__indicator,
+
+  .idunn-checkbox__input:indeterminate
+  + .idunn-checkbox__indicator {
+    color: HighlightText;
+    background-color: Highlight;
+
+    border-color: Highlight;
+  }
+
+  .idunn-checkbox__input:disabled
+  + .idunn-checkbox__indicator {
+    color: GrayText;
+    background-color: Canvas;
+
+    border-color: GrayText;
+  }
+
+  .idunn-checkbox__input:focus-visible
+  + .idunn-checkbox__indicator {
+    outline-color: Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-checkbox__indicator {
+    transition: none;
+  }
+}
