@@ -13,6 +13,7 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Checkbox } from '../../../shared/components/Checkbox'
 import { Button } from '../../../shared/components/Button'
+import { ProgressBar } from '../../../shared/components/ProgressBar'
 
 import './ShoppingPage.css'
 
@@ -52,23 +53,25 @@ const demoProducts = [
 ]
 
 /* ========================================
-   SHOPPING PAGE - CHECKBOX DEMO
+   SHOPPING PAGE - PROGRESS BAR DEMO
    ======================================== */
 
 export function ShoppingPage() {
   const [products, setProducts] =
     useState(demoProducts)
 
-  const [accepted, setAccepted] =
-    useState(false)
+  const totalCount = products.length
 
   const completedCount = products.filter(
     (product) => product.checked,
   ).length
 
+  const pendingCount =
+    totalCount - completedCount
+
   const allChecked =
-    products.length > 0 &&
-    completedCount === products.length
+    totalCount > 0 &&
+    completedCount === totalCount
 
   const someChecked =
     completedCount > 0 && !allChecked
@@ -99,18 +102,18 @@ export function ShoppingPage() {
 
   function resetDemo() {
     setProducts(demoProducts)
-    setAccepted(false)
   }
 
   return (
     <section className="shopping-page">
+
       <PageHeader
         eyebrow="Organiza tus compras"
         title="Lista de la compra"
         description="Todo lo que necesita tu hogar."
       />
 
-      {/* CHECKBOX DEMO */}
+      {/* SHOPPING DEMO */}
 
       <Card
         padding="lg"
@@ -120,23 +123,45 @@ export function ShoppingPage() {
           <h2>Mi próxima compra</h2>
 
           <p>
-            Prueba del componente Checkbox
-            de Idunn.
+            Prueba de los componentes Checkbox
+            y ProgressBar de Idunn.
           </p>
         </div>
 
-        {/* SHOPPING COUNTER */}
+        {/* FEATURED SHOPPING SUMMARY */}
 
         <div className="shopping-page__demo-summary">
-          <ShoppingBasket
-            size={24}
-            aria-hidden="true"
+
+          <div className="shopping-page__summary-heading">
+            <ShoppingBasket
+              size={28}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <h3 aria-live="polite">
+              {totalCount === 0
+                ? 'Tu lista está vacía'
+                : allChecked
+                  ? 'Compra completada'
+                  : `${pendingCount} ${
+                      pendingCount === 1
+                        ? 'pendiente'
+                        : 'pendientes'
+                    }`}
+            </h3>
+          </div>
+
+          <ProgressBar
+            value={completedCount}
+            max={totalCount}
+            label="Progreso de la compra"
+            description={`${completedCount} de ${totalCount} productos comprados`}
+            valueText={`${completedCount} de ${totalCount} productos comprados`}
+            variant="featured"
+            showValue
           />
 
-          <span aria-live="polite">
-            {completedCount} de {products.length}
-            {' '}productos comprados
-          </span>
         </div>
 
         {/* SELECT ALL */}
@@ -147,6 +172,7 @@ export function ShoppingPage() {
             description="Marcar o desmarcar todos los productos."
             checked={allChecked}
             indeterminate={someChecked}
+            disabled={totalCount === 0}
             onChange={(event) =>
               toggleAllProducts(
                 event.target.checked,
@@ -197,63 +223,67 @@ export function ShoppingPage() {
         >
           Restablecer demostración
         </Button>
+
       </Card>
 
-      {/* ADDITIONAL CHECKBOX STATES */}
+      {/* PROGRESS BAR VARIANTS */}
 
       <Card
         padding="lg"
         className="shopping-page__demo"
       >
         <div className="shopping-page__demo-heading">
-          <h2>Estados adicionales</h2>
+          <h2>Variantes de progreso</h2>
 
           <p>
-            Comprobación de tamaños, validación
-            y accesibilidad.
+            Estados y tamaños del sistema visual
+            de Idunn.
           </p>
         </div>
 
-        <Checkbox
-          label="Tamaño pequeño"
+        <ProgressBar
+          value={65}
+          label="Progreso general"
+          variant="primary"
+          showValue
+        />
+
+        <ProgressBar
+          value={100}
+          label="Compra completada"
+          variant="success"
+          showValue
+        />
+
+        <ProgressBar
+          value={35}
+          label="Stock bajo"
+          variant="warning"
           size="sm"
+          showValue
         />
 
-        <Checkbox
-          label="Tamaño mediano"
-          size="md"
-          defaultChecked
+        <ProgressBar
+          value={10}
+          label="Stock crítico"
+          variant="danger"
+          size="sm"
+          showValue
         />
 
-        <Checkbox
-          label="Tamaño grande"
+        <ProgressBar
+          value={0}
+          label="Sin progreso"
+          showValue
+        />
+
+        <ProgressBar
+          value={75}
+          label="Progreso destacado"
           size="lg"
+          showValue
         />
 
-        <Checkbox
-          label="Opción deshabilitada"
-          disabled
-        />
-
-        <Checkbox
-          label="Seleccionado y deshabilitado"
-          defaultChecked
-          disabled
-        />
-
-        <Checkbox
-          label="Confirmar selección"
-          checked={accepted}
-          required
-          error={
-            accepted
-              ? undefined
-              : 'Debes confirmar esta opción.'
-          }
-          onChange={(event) =>
-            setAccepted(event.target.checked)
-          }
-        />
       </Card>
 
     </section>
