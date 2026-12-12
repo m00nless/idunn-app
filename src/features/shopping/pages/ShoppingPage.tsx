@@ -6,16 +6,15 @@ import {
   RefreshCw,
   ShoppingBasket,
   ShoppingCart,
-  Sprout,
   Users,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
-import { ProgressBar } from '../../../shared/components/ProgressBar'
 
 import { ShoppingItem } from '../components/ShoppingItem'
+import { ShoppingSummary } from '../components/ShoppingSummary'
 
 import { shoppingMock } from '../mocks/shopping.mock'
 
@@ -47,20 +46,6 @@ export function ShoppingPage() {
   const pendingCount = pendingItems.length
 
   const purchasedCount = purchasedItems.length
-
-  const isCompleted =
-    totalCount > 0 && pendingCount === 0
-
-  const summaryTitle =
-    totalCount === 0
-      ? 'Tu lista está vacía'
-      : isCompleted
-        ? 'Todo listo'
-        : `${pendingCount} ${
-            pendingCount === 1
-              ? 'pendiente'
-              : 'pendientes'
-          }`
 
   /* ========================================
      TOGGLE PURCHASED
@@ -112,6 +97,7 @@ export function ShoppingPage() {
     changes: ShoppingItemChanges,
   ) {
     const name = changes.name.trim()
+
     const unit = changes.unit.trim()
 
     if (
@@ -168,71 +154,21 @@ export function ShoppingPage() {
   return (
     <section className="shopping-page">
 
+      {/* PAGE HEADER */}
+
       <PageHeader
         eyebrow="Organiza tus compras"
         title="Lista de la compra"
         description="Cada pequeño gesto cuenta."
       />
 
-      {/* TEMPORARY SHOPPING SUMMARY */}
+      {/* SHOPPING SUMMARY PREMIUM */}
 
-      <Card
-        variant="featured"
-        padding="lg"
-        className="shopping-page__summary"
-      >
-        <div className="shopping-page__summary-header">
-
-          <div className="shopping-page__summary-content">
-
-            <div className="shopping-page__summary-eyebrow">
-              <ShoppingBasket
-                size={17}
-                aria-hidden="true"
-              />
-
-              <span>
-                Progreso de la compra
-              </span>
-            </div>
-
-            <h2
-              className="shopping-page__summary-title"
-              aria-live="polite"
-            >
-              {summaryTitle}
-            </h2>
-
-            <p>
-              Una compra organizada,
-              un hogar en equilibrio.
-            </p>
-
-          </div>
-
-          <div
-            className="shopping-page__summary-brand"
-            aria-hidden="true"
-          >
-            <Sprout
-              size={44}
-              strokeWidth={1.7}
-            />
-          </div>
-
-        </div>
-
-        <ProgressBar
-          value={purchasedCount}
-          max={totalCount}
-          label="Progreso de la compra"
-          description={`${purchasedCount} de ${totalCount} productos comprados`}
-          valueText={`${purchasedCount} de ${totalCount} productos comprados`}
-          variant="featured"
-          showValue
-        />
-
-      </Card>
+      <ShoppingSummary
+        totalItems={totalCount}
+        completedItems={purchasedCount}
+        homeName="Mi hogar"
+      />
 
       {/* PENDING ITEMS */}
 
@@ -241,6 +177,7 @@ export function ShoppingPage() {
         aria-labelledby="shopping-pending-title"
       >
         <header className="shopping-page__group-header">
+
           <div className="shopping-page__group-heading">
 
             <ShoppingCart
@@ -257,16 +194,24 @@ export function ShoppingPage() {
             </span>
 
           </div>
+
         </header>
 
         {pendingItems.length === 0 ? (
 
           <Card className="shopping-page__empty">
 
-            <CircleCheck
-              size={32}
-              aria-hidden="true"
-            />
+            {totalCount === 0 ? (
+              <ShoppingBasket
+                size={32}
+                aria-hidden="true"
+              />
+            ) : (
+              <CircleCheck
+                size={32}
+                aria-hidden="true"
+              />
+            )}
 
             <h3>
               {totalCount === 0
@@ -334,6 +279,7 @@ export function ShoppingPage() {
         {purchasedItems.length === 0 ? (
 
           <Card className="shopping-page__empty">
+
             <ShoppingBasket
               size={28}
               aria-hidden="true"
@@ -342,6 +288,7 @@ export function ShoppingPage() {
             <p>
               Todavía no hay productos comprados.
             </p>
+
           </Card>
 
         ) : (
@@ -373,6 +320,7 @@ export function ShoppingPage() {
       <footer className="shopping-page__footer">
 
         <div className="shopping-page__shared">
+
           <Users
             size={18}
             aria-hidden="true"
@@ -381,6 +329,7 @@ export function ShoppingPage() {
           <span>
             Lista de tu hogar · Modo demostración
           </span>
+
         </div>
 
         <Button
