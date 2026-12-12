@@ -12,6 +12,7 @@ import { ShoppingSummary } from '../components/ShoppingSummary'
 import { ShoppingFilters } from '../components/ShoppingFilters'
 import { AddShoppingItem } from '../components/AddShoppingItem'
 import { ShoppingList } from '../components/ShoppingList'
+import { RestockSuggestions } from '../components/RestockSuggestions'
 
 import { useShoppingList } from '../hooks'
 
@@ -21,11 +22,10 @@ import { shoppingCatalogMock } from '../mocks/shoppingCatalog.mock'
 import './ShoppingPage.css'
 
 /* ========================================
-   SHOPPING PAGE
+   SHOPPING PAGE - FOREST PREMIUM V3
    ======================================== */
 
 export function ShoppingPage() {
-
   /* ========================================
      SHOPPING LIST STATE
      ======================================== */
@@ -68,7 +68,7 @@ export function ShoppingPage() {
         description="Cada pequeño gesto cuenta."
       />
 
-      {/* SHOPPING SUMMARY */}
+      {/* GLOBAL SHOPPING SUMMARY */}
 
       <ShoppingSummary
         totalItems={counts.total}
@@ -76,53 +76,84 @@ export function ShoppingPage() {
         homeName="Mi hogar"
       />
 
-      {/* SMART ADD SHOPPING ITEM */}
+      {/* RESPONSIVE WORKSPACE */}
 
-      <AddShoppingItem
-        key={`add-${demoVersion}`}
-        products={products}
-        items={items}
-        onAdd={addItem}
-      />
+      <div className="shopping-page__workspace">
 
-      {/* SHOPPING FILTERS */}
+        {/* SHOPPING TOOLS */}
 
-      <ShoppingFilters
-        key={`filters-${demoVersion}`}
-        filters={filters}
-        counts={counts}
-        categories={categories}
-        visibleCount={visibleItems.length}
-        onChange={setFilters}
-      />
-
-      {/* ACTION FEEDBACK */}
-
-      {actionMessage && (
-        <Card
-          variant="outline"
-          padding="md"
-          className="shopping-page__feedback"
+        <aside
+          className="shopping-page__tools"
+          aria-label="Añadir productos y sugerencias"
         >
-          <p role="status">
-            {actionMessage}
-          </p>
-        </Card>
-      )}
 
-      {/* SHOPPING LIST */}
+          {/* SMART PRODUCT SEARCH */}
 
-      <ShoppingList
-        key={`list-${demoVersion}`}
-        items={visibleItems}
-        totalCount={counts.total}
-        filters={filters}
-        onToggle={toggleItem}
-        onQuantityChange={updateQuantity}
-        onEdit={editItem}
-        onRemove={removeItem}
-        onClearFilters={clearFilters}
-      />
+          <AddShoppingItem
+            key={`add-${demoVersion}`}
+            products={products}
+            items={items}
+            onAdd={addItem}
+          />
+
+          {/* RESTOCK SUGGESTIONS */}
+
+          <RestockSuggestions
+            key={`restock-${demoVersion}`}
+            products={products}
+            items={items}
+            onAdd={addItem}
+            maxItems={5}
+          />
+
+        </aside>
+
+        {/* MAIN SHOPPING CONTENT */}
+
+        <div className="shopping-page__list-column">
+
+          {/* SEARCH AND FILTERS */}
+
+          <ShoppingFilters
+            key={`filters-${demoVersion}`}
+            filters={filters}
+            counts={counts}
+            categories={categories}
+            visibleCount={visibleItems.length}
+            onChange={setFilters}
+          />
+
+          {/* ACTION FEEDBACK */}
+
+          {actionMessage && (
+            <Card
+              variant="outline"
+              padding="md"
+              className="shopping-page__feedback"
+            >
+              <p role="status">
+                {actionMessage}
+              </p>
+            </Card>
+          )}
+
+          {/* SHOPPING ITEMS */}
+
+          <ShoppingList
+            key={`list-${demoVersion}`}
+            items={visibleItems}
+            totalCount={counts.total}
+            filters={filters}
+            onToggle={toggleItem}
+            onQuantityChange={updateQuantity}
+            onEdit={editItem}
+            onRemove={removeItem}
+            onClearFilters={clearFilters}
+          />
+
+        </div>
+
+      </div>
 
       {/* DEMO FOOTER */}
 

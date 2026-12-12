@@ -1,6 +1,6 @@
 
 /* ========================================
-   SHOPPING PAGE - FOREST PREMIUM
+   SHOPPING PAGE - FOREST PREMIUM V3
    ======================================== */
 
 .shopping-page {
@@ -8,6 +8,54 @@
   flex-direction: column;
 
   gap: var(--space-6);
+
+  width: 100%;
+  min-width: 0;
+
+  container-name: shopping-page;
+  container-type: inline-size;
+}
+
+/* ========================================
+   RESPONSIVE WORKSPACE
+   ======================================== */
+
+.shopping-page__workspace {
+  display: grid;
+
+  grid-template-columns: minmax(0, 1fr);
+
+  align-items: start;
+
+  gap: var(--space-6);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   SHOPPING TOOLS
+   ======================================== */
+
+.shopping-page__tools {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   MAIN SHOPPING COLUMN
+   ======================================== */
+
+.shopping-page__list-column {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-5);
 
   width: 100%;
   min-width: 0;
@@ -54,7 +102,12 @@
 
   gap: var(--space-4);
 
+  padding-top: var(--space-4);
   padding-bottom: var(--space-4);
+
+  border-top:
+    var(--border-width) solid
+    var(--color-border);
 }
 
 /* ========================================
@@ -72,10 +125,16 @@
   color: var(--color-text-secondary);
 
   font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
 }
 
 .shopping-page__shared svg {
   flex-shrink: 0;
+}
+
+.shopping-page__shared span {
+  overflow-wrap: anywhere;
 }
 
 /* ========================================
@@ -83,6 +142,14 @@
    ======================================== */
 
 @media (max-width: 479px) {
+  .shopping-page__workspace {
+    gap: var(--space-6);
+  }
+
+  .shopping-page__tools {
+    gap: var(--space-4);
+  }
+
   .shopping-page__footer > button {
     width: 100%;
   }
@@ -96,14 +163,91 @@
   .shopping-page__shared {
     font-size: var(--font-size-sm);
   }
+
+  .shopping-page__list-column {
+    gap: var(--space-6);
+  }
 }
 
 /* ========================================
-   DESKTOP
+   DESKTOP SPACING
    ======================================== */
 
 @media (min-width: 1024px) {
   .shopping-page {
     gap: var(--space-8);
+  }
+
+  .shopping-page__workspace {
+    gap: var(--space-8);
+  }
+
+  .shopping-page__tools {
+    gap: var(--space-5);
+  }
+}
+
+/* ========================================
+   TWO COLUMN WORKSPACE
+
+   Uses available page width, not the
+   viewport width. Keeps enough space
+   for existing ShoppingItem controls.
+   ======================================== */
+
+@container shopping-page (min-width: 1080px) {
+  .shopping-page__workspace {
+    grid-template-columns:
+      minmax(340px, 360px)
+      minmax(0, 1fr);
+
+    gap: var(--space-6);
+  }
+
+  .shopping-page__tools {
+    gap: var(--space-4);
+  }
+
+  /* Compact search results in the sidebar */
+
+  .shopping-page__tools
+  .add-shopping-item__option-end {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .shopping-page__tools
+  .add-shopping-item__results {
+    padding: var(--space-2);
+  }
+
+  .shopping-page__tools
+  .add-shopping-item__option {
+    gap: var(--space-2);
+
+    padding: var(--space-2);
+  }
+
+  .shopping-page__tools
+  .add-shopping-item__custom-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================
+   LARGE WORKSPACE
+   ======================================== */
+
+@container shopping-page (min-width: 1320px) {
+  .shopping-page__workspace {
+    grid-template-columns:
+      minmax(360px, 400px)
+      minmax(0, 1fr);
+
+    gap: var(--space-8);
+  }
+
+  .shopping-page__tools {
+    gap: var(--space-5);
   }
 }
