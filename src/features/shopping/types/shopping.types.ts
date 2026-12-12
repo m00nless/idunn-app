@@ -22,3 +22,28 @@ export type ShoppingItemChanges = Pick<
   ShoppingItemData,
   'name' | 'quantity' | 'unit'
 >
+
+/* ========================================
+   SHOPPING FILTERS
+   ======================================== */
+
+export type ShoppingStatusFilter =
+  | 'all'
+  | 'pending'
+  | 'completed'
+
+export interface ShoppingFilterValues {
+  query: string
+  status: ShoppingStatusFilter
+  category: string
+}
+
+/* ========================================
+   SHOPPING COUNTS
+   ======================================== */
+
+export interface ShoppingCounts {
+  total: number
+  pending: number
+  completed: number
+}
