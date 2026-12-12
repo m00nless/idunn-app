@@ -4,26 +4,30 @@ import {
   ArrowUpRight,
   CircleCheck,
   CircleX,
+  Egg,
+  Milk,
   Package,
+  Wheat,
 } from 'lucide-react'
-
-import type { ReactNode } from 'react'
 
 import { Link } from 'react-router'
 
 import { Card } from '../../../../shared/components/Card'
 import { Badge } from '../../../../shared/components/Badge'
 
+import type {
+  DashboardProduct,
+  DashboardProductIcon,
+} from '../../types/dashboard.types'
+
+import {
+  getStockPercentage,
+  isLowStock,
+} from '../../utils/dashboard.utils'
+
 import './LowStockList.css'
 
-export interface LowStockProduct {
-  id: string
-  name: string
-  currentStock: number
-  minimumStock: number
-  unit: string
-  icon?: ReactNode
-}
+export type LowStockProduct = DashboardProduct
 
 export interface LowStockListProps {
   products: readonly LowStockProduct[]
@@ -31,21 +35,23 @@ export interface LowStockListProps {
   className?: string
 }
 
-function getStockPercentage(
-  product: LowStockProduct,
-): number {
-  if (product.minimumStock <= 0) {
-    return 100
-  }
+/* ========================================
+   PRODUCT ICONS
+   ======================================== */
 
-  return Math.min(
-    100,
-    Math.max(
-      0,
-      (product.currentStock / product.minimumStock) * 100,
-    ),
-  )
-}
+const productIcons = {
+  milk: Milk,
+  egg: Egg,
+  wheat: Wheat,
+  package: Package,
+} satisfies Record<
+  DashboardProductIcon,
+  typeof Package
+>
+
+/* ========================================
+   LOW STOCK LIST
+   ======================================== */
 
 export function LowStockList({
   products,
@@ -53,10 +59,7 @@ export function LowStockList({
   className = '',
 }: LowStockListProps) {
   const lowStockProducts = products
-    .filter(
-      (product) =>
-        product.currentStock < product.minimumStock,
-    )
+    .filter(isLowStock)
     .sort(
       (first, second) =>
         getStockPercentage(first) -
@@ -67,10 +70,12 @@ export function LowStockList({
     ? Math.max(1, Math.trunc(maxItems))
     : 5
 
-  const visibleProducts = lowStockProducts.slice(0, limit)
+  const visibleProducts =
+    lowStockProducts.slice(0, limit)
 
   const hiddenProducts =
-    lowStockProducts.length - visibleProducts.length
+    lowStockProducts.length -
+    visibleProducts.length
 
   const classes = [
     'low-stock-list',
@@ -114,7 +119,6 @@ export function LowStockList({
       {/* PRODUCT CARD */}
 
       <Card padding="none">
-
         {visibleProducts.length === 0 ? (
 
           /* EMPTY STATE */
@@ -131,8 +135,8 @@ export function LowStockList({
             <h3>Todo en equilibrio</h3>
 
             <p>
-              No tienes productos por debajo del stock
-              mínimo.
+              No tienes productos por debajo del
+              stock mínimo.
             </p>
           </div>
 
@@ -141,7 +145,6 @@ export function LowStockList({
           /* PRODUCT LIST */
 
           <ul className="low-stock-list__items">
-
             {visibleProducts.map((product) => {
               const isOutOfStock =
                 product.currentStock === 0
@@ -149,25 +152,28 @@ export function LowStockList({
               const percentage =
                 getStockPercentage(product)
 
+              const ProductIcon =
+                productIcons[
+                  product.icon ?? 'package'
+                ] ?? Package
+
               return (
                 <li
                   key={product.id}
                   className="low-stock-list__item"
                 >
-
                   {/* PRODUCT ICON */}
 
                   <div
                     className="low-stock-list__product-icon"
                     aria-hidden="true"
                   >
-                    {product.icon ?? <Package />}
+                    <ProductIcon />
                   </div>
 
                   {/* PRODUCT INFORMATION */}
 
                   <div className="low-stock-list__product">
-
                     <h3 className="low-stock-list__product-name">
                       {product.name}
                     </h3>
@@ -196,7 +202,6 @@ export function LowStockList({
                         }}
                       />
                     </div>
-
                   </div>
 
                   {/* PRODUCT STATUS */}
@@ -220,11 +225,9 @@ export function LowStockList({
                         : 'Stock bajo'}
                     </Badge>
                   </div>
-
                 </li>
               )
             })}
-
           </ul>
 
         )}
@@ -252,7 +255,6 @@ export function LowStockList({
             </Link>
           </footer>
         )}
-
       </Card>
     </section>
   )

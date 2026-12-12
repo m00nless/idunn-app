@@ -2,83 +2,30 @@
 import {
   AlertTriangle,
   CircleCheck,
-  Egg,
-  Milk,
   Package,
   Users,
-  Wheat,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { StatCard } from '../../../shared/components/StatCard'
 
 import { ShoppingOverview } from '../components/ShoppingOverview'
-
 import { LowStockList } from '../components/LowStockList'
 
-import type {
-  LowStockProduct,
-} from '../components/LowStockList'
+import { dashboardMock } from '../mocks/dashboard.mock'
+
+import {
+  getLowStockCount,
+} from '../utils/dashboard.utils'
 
 import './DashboardPage.css'
 
-/* ========================================
-   DEMO INVENTORY DATA
-   ======================================== */
-
-const demoLowStockProducts: LowStockProduct[] = [
-  {
-    id: 'demo-1',
-    name: 'Leche entera',
-    currentStock: 1,
-    minimumStock: 3,
-    unit: 'litros',
-    icon: <Milk />,
-  },
-  {
-    id: 'demo-2',
-    name: 'Huevos',
-    currentStock: 2,
-    minimumStock: 6,
-    unit: 'unidades',
-    icon: <Egg />,
-  },
-  {
-    id: 'demo-3',
-    name: 'Arroz',
-    currentStock: 0,
-    minimumStock: 2,
-    unit: 'paquetes',
-    icon: <Wheat />,
-  },
-]
-
-/* ========================================
-   DEMO DASHBOARD DATA
-   ======================================== */
-
-const dashboardDemo = {
-  inventoryProducts: 48,
-  homeMembers: 2,
-
-  shopping: {
-    totalItems: 12,
-    completedItems: 4,
-  },
-
-  lowStockProducts: demoLowStockProducts,
-}
-
-/* ========================================
-   DASHBOARD PAGE
-   ======================================== */
-
 export function DashboardPage() {
-  const lowStockCount =
-    dashboardDemo.lowStockProducts.filter(
-      (product) =>
-        product.currentStock < product.minimumStock,
-    ).length
+  const dashboard = dashboardMock
+
+  const lowStockCount = getLowStockCount(
+    dashboard.lowStockProducts,
+  )
 
   return (
     <section className="dashboard-page">
@@ -95,10 +42,10 @@ export function DashboardPage() {
 
       <ShoppingOverview
         totalItems={
-          dashboardDemo.shopping.totalItems
+          dashboard.shopping.totalItems
         }
         completedItems={
-          dashboardDemo.shopping.completedItems
+          dashboard.shopping.completedItems
         }
       />
 
@@ -110,7 +57,7 @@ export function DashboardPage() {
       >
         <StatCard
           title="En despensa"
-          value={dashboardDemo.inventoryProducts}
+          value={dashboard.inventoryProducts}
           description="Productos registrados"
           icon={<Package />}
         />
@@ -119,7 +66,11 @@ export function DashboardPage() {
           title="Stock bajo"
           value={lowStockCount}
           description="Necesitan reposición"
-          icon={<AlertTriangle />}
+          icon={
+            lowStockCount > 0
+              ? <AlertTriangle />
+              : <CircleCheck />
+          }
           variant={
             lowStockCount > 0
               ? 'warning'
@@ -129,7 +80,7 @@ export function DashboardPage() {
 
         <StatCard
           title="Comprados"
-          value={dashboardDemo.shopping.completedItems}
+          value={dashboard.shopping.completedItems}
           description="En la lista actual"
           icon={<CircleCheck />}
           variant="success"
@@ -137,7 +88,7 @@ export function DashboardPage() {
 
         <StatCard
           title="Miembros"
-          value={dashboardDemo.homeMembers}
+          value={dashboard.homeMembers}
           description="En tu hogar"
           icon={<Users />}
         />
@@ -146,7 +97,7 @@ export function DashboardPage() {
       {/* LOW STOCK PRODUCTS */}
 
       <LowStockList
-        products={dashboardDemo.lowStockProducts}
+        products={dashboard.lowStockProducts}
         maxItems={5}
       />
 
