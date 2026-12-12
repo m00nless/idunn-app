@@ -1,0 +1,76 @@
+
+/* ========================================
+   DASHBOARD PAGE
+   ======================================== */
+
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ========================================
+   PAGE HEADER
+   ======================================== */
+
+.dashboard-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dashboard-page__header p {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   CARDS GRID
+   ======================================== */
+
+.dashboard-page__grid {
+  display: grid;
+
+  grid-template-columns: minmax(0, 1fr);
+
+  gap: var(--space-4);
+}
+
+/* ========================================
+   CARD CONTENT
+   ======================================== */
+
+.dashboard-page__card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: var(--space-4);
+}
+
+.dashboard-page__card-content p {
+  color: var(--card-text-secondary);
+}
+
+/* ========================================
+   TABLET
+   ======================================== */
+
+@media (min-width: 640px) {
+  .dashboard-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .dashboard-page {
+    gap: var(--space-8);
+  }
+
+  .dashboard-page__grid {
+    gap: var(--space-6);
+  }
+}
