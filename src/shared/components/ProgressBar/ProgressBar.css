@@ -1,0 +1,251 @@
+
+/* ========================================
+   PROGRESS BAR - FOREST PREMIUM
+   ======================================== */
+
+.idunn-progress {
+  --progress-height: 8px;
+
+  --progress-track:
+    var(--color-disabled-background);
+
+  --progress-fill:
+    var(--color-primary);
+
+  --progress-text:
+    var(--color-text);
+
+  --progress-text-secondary:
+    var(--color-text-secondary);
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.idunn-progress__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   LABEL
+   ======================================== */
+
+.idunn-progress__label {
+  min-width: 0;
+
+  color: var(--progress-text-secondary);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   VALUE
+   ======================================== */
+
+.idunn-progress__value {
+  flex-shrink: 0;
+
+  margin-inline-start: auto;
+
+  color: var(--progress-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+}
+
+/* ========================================
+   TRACK
+   ======================================== */
+
+.idunn-progress__track {
+  width: 100%;
+  height: var(--progress-height);
+
+  overflow: hidden;
+
+  background-color: var(--progress-track);
+
+  border-radius: var(--radius-full);
+}
+
+/* ========================================
+   FILL
+   ======================================== */
+
+.idunn-progress__fill {
+  display: block;
+
+  height: 100%;
+  max-width: 100%;
+
+  background-color: var(--progress-fill);
+
+  border-radius: inherit;
+
+  transition:
+    width var(--transition-normal),
+    background-color var(--transition-fast);
+}
+
+/* ========================================
+   DESCRIPTION
+   ======================================== */
+
+.idunn-progress__description {
+  margin: 0;
+
+  color: var(--progress-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   PRIMARY VARIANT
+   ======================================== */
+
+.idunn-progress--primary {
+  --progress-fill:
+    var(--color-primary);
+}
+
+/* ========================================
+   SUCCESS VARIANT
+   ======================================== */
+
+.idunn-progress--success {
+  --progress-fill:
+    var(--color-success);
+}
+
+/* ========================================
+   WARNING VARIANT
+   ======================================== */
+
+.idunn-progress--warning {
+  --progress-fill:
+    var(--color-warning);
+}
+
+/* ========================================
+   WARNING - NATURAL LIGHT
+   ======================================== */
+
+:root[data-theme="light"]
+.idunn-progress--warning {
+  --progress-fill: #946c16;
+}
+
+/* ========================================
+   DANGER VARIANT
+   ======================================== */
+
+.idunn-progress--danger {
+  --progress-fill:
+    var(--color-danger);
+}
+
+/* ========================================
+   FEATURED VARIANT
+   ======================================== */
+
+.idunn-progress--featured {
+  --progress-track:
+    var(--color-featured-border);
+
+  --progress-fill:
+    var(--color-featured-accent);
+
+  --progress-text:
+    var(--color-featured-text);
+
+  --progress-text-secondary:
+    var(--color-featured-text-secondary);
+}
+
+/* ========================================
+   SMALL SIZE
+   ======================================== */
+
+.idunn-progress--sm {
+  --progress-height: 6px;
+}
+
+/* ========================================
+   MEDIUM SIZE
+   ======================================== */
+
+.idunn-progress--md {
+  --progress-height: 8px;
+}
+
+/* ========================================
+   LARGE SIZE
+   ======================================== */
+
+.idunn-progress--lg {
+  --progress-height: 12px;
+}
+
+.idunn-progress--lg
+.idunn-progress__value {
+  font-size: var(--font-size-lg);
+}
+
+/* ========================================
+   HIGH CONTRAST MODE
+   ======================================== */
+
+@media (forced-colors: active) {
+  .idunn-progress__track {
+    forced-color-adjust: none;
+
+    background-color: Canvas;
+
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .idunn-progress__fill {
+    forced-color-adjust: none;
+
+    background-color: Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-progress__fill {
+    transition: none;
+  }
+}
