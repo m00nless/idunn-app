@@ -15,6 +15,7 @@ import {
   Carrot,
   Check,
   CircleCheck,
+  Clock,
   Egg,
   House,
   Info,
@@ -24,7 +25,9 @@ import {
   Package,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBasket,
+  ShoppingCart,
   Sandwich,
   Wheat,
   X,
@@ -45,11 +48,19 @@ import type {
 
 import {
   findShoppingDuplicate,
-  getRecommendedQuantity,
   isValidShoppingQuantity,
-  needsRestock,
   searchShoppingCatalog,
 } from '../../utils/shopping.utils'
+
+import {
+  getProductRestock,
+  getDefaultPurchaseQuantity,
+} from '../../utils/restock.utils'
+
+import type {
+  ProductRestock,
+  ProductRestockStatus,
+} from '../../utils/restock.utils'
 
 import './AddShoppingItem.css'
 
@@ -114,15 +125,175 @@ const customCategories: {
   { name: 'Bebidas', icon: 'package' },
 ]
 
+/* ========================================
+   LOCAL TYPES
+   ======================================== */
+
 type SelectedProduct =
   | {
       kind: 'linked'
-      product: ShoppingCatalogProduct
+      productId: string
     }
   | {
       kind: 'custom'
       name: string
     }
+
+interface MergeConfirmation {
+  itemId: string
+  currentQuantity: number
+  additionalQuantity: number
+}
+
+/* ========================================
+   RESTOCK PRIORITY
+   ======================================== */
+
+const restockPriority: Record<
+  ProductRestockStatus,
+  number
+> = {
+  needed: 3,
+  review: 2,
+  covered: 1,
+  sufficient: 0,
+}
+
+/* ========================================
+   RESTOCK PRESENTATION
+   ======================================== */
+
+function getRestockPresentation(
+  restock: ProductRestock,
+) {
+  switch (restock.status) {
+    case 'needed':
+      return {
+        label: 'Necesita reposición',
+        description:
+          `Cantidad adicional sugerida: ` +
+          `${restock.missingQuantity} ` +
+          restock.product.unit + '.',
+        icon: Info,
+      }
+
+    case 'covered':
+      return {
+        label: 'Reposición cubierta',
+        description:
+          'Los artículos pendientes ya cubren ' +
+          'el stock mínimo.',
+        icon: CircleCheck,
+      }
+
+    case 'review':
+      return {
+        label: 'Revisar compra',
+        description:
+          `Hay ${restock.purchasedQuantity} ` +
+          `${restock.product.unit} marcados ` +
+          'como comprados. Comprueba su ' +
+          'incorporación al inventario.',
+        icon: Clock,
+      }
+
+    case 'sufficient':
+      return {
+        label: 'Stock suficiente',
+        description:
+          'No necesitas reposición, pero puedes ' +
+          'comprar más si lo necesitas.',
+        icon: ShieldCheck,
+      }
+  }
+}
+
+/* ========================================
+   RESTOCK INFORMATION
+   ======================================== */
+
+function RestockInformation({
+  restock,
+}: {
+  restock: ProductRestock
+}) {
+  const presentation =
+    getRestockPresentation(restock)
+
+  const StatusIcon = presentation.icon
+
+  const warning =
+    restock.status === 'needed' ||
+    restock.status === 'review'
+
+  return (
+    <div className="add-shopping-item__restock-info">
+
+      <dl className="add-shopping-item__stock-metrics">
+
+        <div className="add-shopping-item__stock-metric">
+          <Package
+            size={17}
+            aria-hidden="true"
+          />
+
+          <dt>Stock actual</dt>
+          <dd>{restock.currentStock}</dd>
+        </div>
+
+        <div className="add-shopping-item__stock-metric">
+          <ShieldCheck
+            size={17}
+            aria-hidden="true"
+          />
+
+          <dt>Mínimo</dt>
+          <dd>{restock.minimumStock}</dd>
+        </div>
+
+        <div className="add-shopping-item__stock-metric">
+          <ShoppingCart
+            size={17}
+            aria-hidden="true"
+          />
+
+          <dt>En lista</dt>
+          <dd>{restock.pendingQuantity}</dd>
+        </div>
+
+      </dl>
+
+      <p className="add-shopping-item__stock-unit">
+        Cantidades en {restock.product.unit}
+      </p>
+
+      <div
+        className={[
+          'add-shopping-item__restock-notice',
+          warning
+            ? 'add-shopping-item__restock-notice--warning'
+            : 'add-shopping-item__restock-notice--success',
+        ].join(' ')}
+        role="status"
+        aria-atomic="true"
+      >
+        <div className="add-shopping-item__restock-title">
+          <StatusIcon
+            size={19}
+            aria-hidden="true"
+          />
+
+          <strong>
+            {presentation.label}
+          </strong>
+        </div>
+
+        <p>{presentation.description}</p>
+      </div>
+
+    </div>
+  )
+}
 
 /* ========================================
    ADD SHOPPING ITEM
@@ -141,9 +312,6 @@ export function AddShoppingItem({
   const categoryId = `${generatedId}-category`
 
   const searchRef =
-    useRef<HTMLInputElement>(null)
-
-  const quantityRef =
     useRef<HTMLInputElement>(null)
 
   const [query, setQuery] = useState('')
@@ -166,8 +334,8 @@ export function AddShoppingItem({
   const [resultsOpen, setResultsOpen] =
     useState(false)
 
-  const [confirmMergeId, setConfirmMergeId] =
-    useState<string | undefined>()
+  const [confirmation, setConfirmation] =
+    useState<MergeConfirmation | null>(null)
 
   const [message, setMessage] =
     useState('')
@@ -176,13 +344,32 @@ export function AddShoppingItem({
     useState('')
 
   /* ========================================
-     DERIVED SEARCH DATA
+     UNIFIED RESTOCK DATA
+     ======================================== */
+
+  const restockByProduct = new Map(
+    products.map((product) => [
+      product.id,
+      getProductRestock(product, items),
+    ] as const),
+  )
+
+  /* ========================================
+     SEARCH DATA
      ======================================== */
 
   const matches = searchShoppingCatalog(
     products,
     query,
     8,
+    (product) => {
+      const restock =
+        restockByProduct.get(product.id)
+
+      return restock
+        ? restockPriority[restock.status]
+        : 0
+    },
   )
 
   const inventoryMatches = matches.filter(
@@ -207,23 +394,27 @@ export function AddShoppingItem({
     orderedMatches.length + 1
 
   /* ========================================
-     DERIVED SELECTION DATA
+     SELECTED PRODUCT
      ======================================== */
-
-  const quantityNumber = Number(quantity)
-
-  const validQuantity =
-    quantity.trim() !== '' &&
-    isValidShoppingQuantity(quantityNumber)
-
-  const quantityError = validQuantity
-    ? undefined
-    : 'Introduce una cantidad entera superior a cero.'
 
   const selectedProduct =
     selected?.kind === 'linked'
-      ? selected.product
+      ? products.find(
+          (product) =>
+            product.id === selected.productId,
+        )
       : undefined
+
+  const selectedRestock =
+    selectedProduct
+      ? restockByProduct.get(
+          selectedProduct.id,
+        ) ?? null
+      : null
+
+  const selectionUnavailable =
+    selected?.kind === 'linked' &&
+    !selectedProduct
 
   const selectedName =
     selected?.kind === 'custom'
@@ -245,14 +436,31 @@ export function AddShoppingItem({
     'package'
 
   const SelectedIcon =
-    productIcons[selectedIcon]
+    productIcons[selectedIcon] ?? Package
+
+  /* ========================================
+     QUANTITY VALIDATION
+     ======================================== */
+
+  const quantityNumber = Number(quantity)
+
+  const validQuantity =
+    quantity.trim() !== '' &&
+    isValidShoppingQuantity(quantityNumber)
+
+  const quantityError = validQuantity
+    ? undefined
+    : 'Introduce una cantidad entera superior a cero.'
 
   /* ========================================
      CREATE ITEM DRAFT
      ======================================== */
 
   const candidate: NewShoppingItem | null =
-    selected && validQuantity
+    selected &&
+    !selectionUnavailable &&
+    selectedName &&
+    validQuantity
       ? {
           name: selectedName,
           quantity: quantityNumber,
@@ -286,6 +494,16 @@ export function AddShoppingItem({
   const mergeQuantityValid =
     isValidShoppingQuantity(mergedQuantity)
 
+  const confirmationValid = Boolean(
+    confirmation &&
+    duplicate &&
+    confirmation.itemId === duplicate.id &&
+    confirmation.currentQuantity ===
+      duplicate.quantity &&
+    confirmation.additionalQuantity ===
+      quantityNumber,
+  )
+
   const classes = [
     'add-shopping-item',
     className,
@@ -301,7 +519,7 @@ export function AddShoppingItem({
     setQuery(value)
     setSelected(null)
     setActiveIndex(-1)
-    setConfirmMergeId(undefined)
+    setConfirmation(null)
     setResultsOpen(true)
     setError('')
     setMessage('')
@@ -316,28 +534,37 @@ export function AddShoppingItem({
   }
 
   /* ========================================
-     SELECT EXISTING PRODUCT
+     SELECT LINKED PRODUCT
      ======================================== */
 
   function selectProduct(
     product: ShoppingCatalogProduct,
   ) {
+    const restock = getProductRestock(
+      product,
+      items,
+    )
+
     setSelected({
       kind: 'linked',
-      product,
+      productId: product.id,
     })
 
     setQuery(product.name)
 
     setQuantity(
-      String(getRecommendedQuantity(product)),
+      String(
+        getDefaultPurchaseQuantity(restock),
+      ),
     )
 
     setActiveIndex(-1)
-    setConfirmMergeId(undefined)
+    setConfirmation(null)
     setResultsOpen(false)
     setError('')
     setMessage('')
+
+    searchRef.current?.focus()
   }
 
   /* ========================================
@@ -359,10 +586,12 @@ export function AddShoppingItem({
     setCustomUnit('unidades')
     setCustomCategory('Otros')
     setActiveIndex(-1)
-    setConfirmMergeId(undefined)
+    setConfirmation(null)
     setResultsOpen(false)
     setError('')
     setMessage('')
+
+    searchRef.current?.focus()
   }
 
   /* ========================================
@@ -372,6 +601,10 @@ export function AddShoppingItem({
   function handleSearchKeyDown(
     event: KeyboardEvent<HTMLInputElement>,
   ) {
+    if (event.nativeEvent.isComposing) {
+      return
+    }
+
     if (event.key === 'Escape') {
       setResultsOpen(false)
       setActiveIndex(-1)
@@ -401,7 +634,8 @@ export function AddShoppingItem({
       setResultsOpen(true)
 
       setActiveIndex((current) =>
-        current <= 0
+        current <= 0 ||
+        current >= resultCount
           ? resultCount - 1
           : current - 1,
       )
@@ -461,7 +695,7 @@ export function AddShoppingItem({
 
   function updateQuantity(value: string) {
     setQuantity(value)
-    setConfirmMergeId(undefined)
+    setConfirmation(null)
     setError('')
   }
 
@@ -478,6 +712,16 @@ export function AddShoppingItem({
     updateQuantity(String(next))
   }
 
+  function applySuggestedQuantity() {
+    if (selectedRestock?.status !== 'needed') {
+      return
+    }
+
+    updateQuantity(
+      String(selectedRestock.missingQuantity),
+    )
+  }
+
   /* ========================================
      RESET FORM
      ======================================== */
@@ -489,7 +733,7 @@ export function AddShoppingItem({
     setCustomUnit('unidades')
     setCustomCategory('Otros')
     setActiveIndex(-1)
-    setConfirmMergeId(undefined)
+    setConfirmation(null)
     setResultsOpen(false)
     setError('')
 
@@ -507,33 +751,60 @@ export function AddShoppingItem({
 
     if (!candidate) return
 
-    if (
-      duplicate &&
-      !mergeQuantityValid
-    ) {
+    setError('')
+
+    if (!mergeQuantityValid) {
       setError(
         'La cantidad total supera el máximo permitido.',
       )
       return
     }
 
+    /* Reject stale confirmations */
+
+    if (
+      confirmation &&
+      !confirmationValid
+    ) {
+      setConfirmation(null)
+
+      setError(
+        'La lista ha cambiado. Revisa las cantidades.',
+      )
+
+      return
+    }
+
+    /* Request explicit duplicate confirmation */
+
     if (
       duplicate &&
-      confirmMergeId !== duplicate.id
+      !confirmationValid
     ) {
-      setConfirmMergeId(duplicate.id)
+      setConfirmation({
+        itemId: duplicate.id,
+        currentQuantity: duplicate.quantity,
+        additionalQuantity: candidate.quantity,
+      })
+
       return
     }
 
     const result = onAdd(
       candidate,
-      duplicate
-        ? confirmMergeId
+      confirmationValid
+        ? confirmation?.itemId
         : undefined,
     )
 
     if (result.status === 'duplicate') {
-      setConfirmMergeId(result.item.id)
+      setConfirmation(null)
+
+      setError(
+        'Se ha detectado un artículo existente. ' +
+        'Revisa la cantidad antes de confirmar.',
+      )
+
       return
     }
 
@@ -560,7 +831,14 @@ export function AddShoppingItem({
     index: number,
   ) {
     const ProductIcon =
-      productIcons[product.icon]
+      productIcons[product.icon] ?? Package
+
+    const restock =
+      restockByProduct.get(product.id)
+
+    const presentation = restock
+      ? getRestockPresentation(restock)
+      : null
 
     const alreadyPending = items.some(
       (item) =>
@@ -584,7 +862,9 @@ export function AddShoppingItem({
         onMouseDown={(event) =>
           event.preventDefault()
         }
-        onClick={() => selectProduct(product)}
+        onClick={() =>
+          selectProduct(product)
+        }
       >
         <span
           className="add-shopping-item__product-icon"
@@ -594,6 +874,7 @@ export function AddShoppingItem({
         </span>
 
         <span className="add-shopping-item__product-info">
+
           <span className="add-shopping-item__product-name">
             {product.name}
           </span>
@@ -602,22 +883,33 @@ export function AddShoppingItem({
             {product.category} · {product.unit}
           </span>
 
-          {product.inventory && (
+          {restock && (
             <span className="add-shopping-item__product-meta">
-              Stock: {product.inventory.currentStock}
+              Stock: {restock.currentStock}
               {' · '}
-              Mínimo: {product.inventory.minimumStock}
+              Mínimo: {restock.minimumStock}
+              {' · '}
+              En lista: {restock.pendingQuantity}
             </span>
           )}
 
-          {needsRestock(product) && (
-            <span className="add-shopping-item__restock">
-              Necesita reposición
+          {restock && presentation && (
+            <span
+              className={[
+                'add-shopping-item__restock-state',
+                `add-shopping-item__restock-state--${restock.status}`,
+              ].join(' ')}
+            >
+              {restock.status === 'needed'
+                ? `Faltan ${restock.missingQuantity} ${product.unit}`
+                : presentation.label}
             </span>
           )}
+
         </span>
 
         <span className="add-shopping-item__option-end">
+
           {alreadyPending && (
             <Badge variant="neutral" size="sm">
               En lista
@@ -628,13 +920,14 @@ export function AddShoppingItem({
             size={20}
             aria-hidden="true"
           />
+
         </span>
       </div>
     )
   }
 
   /* ========================================
-     COMPONENT CONTENT
+     RENDER COMPONENT
      ======================================== */
 
   return (
@@ -646,9 +939,11 @@ export function AddShoppingItem({
         padding="md"
         className="add-shopping-item__card"
       >
+
         {/* HEADER */}
 
         <header className="add-shopping-item__header">
+
           <div
             className="add-shopping-item__brand"
             aria-hidden="true"
@@ -666,13 +961,15 @@ export function AddShoppingItem({
               Encuentra lo que necesita tu hogar.
             </p>
           </div>
+
         </header>
 
         <form
           className="add-shopping-item__form"
           onSubmit={submitItem}
         >
-          {/* PRODUCT SEARCH */}
+
+          {/* SEARCH */}
 
           <div className="add-shopping-item__search">
             <Input
@@ -688,7 +985,9 @@ export function AddShoppingItem({
                   : undefined
               }
               aria-activedescendant={
-                showResults && activeIndex >= 0
+                showResults &&
+                activeIndex >= 0 &&
+                activeIndex < resultCount
                   ? `${resultsId}-${activeIndex}`
                   : undefined
               }
@@ -715,7 +1014,10 @@ export function AddShoppingItem({
                 aria-label="Limpiar producto"
                 onClick={clearSearch}
               >
-                <X size={20} aria-hidden="true" />
+                <X
+                  size={20}
+                  aria-hidden="true"
+                />
               </Button>
             )}
           </div>
@@ -729,6 +1031,7 @@ export function AddShoppingItem({
               aria-label="Productos disponibles"
               className="add-shopping-item__results"
             >
+
               {inventoryMatches.length > 0 && (
                 <div
                   role="group"
@@ -778,7 +1081,7 @@ export function AddShoppingItem({
                 </div>
               )}
 
-              {/* FREE TEXT OPTION */}
+              {/* CUSTOM PRODUCT OPTION */}
 
               <div
                 id={`${resultsId}-${orderedMatches.length}`}
@@ -808,6 +1111,7 @@ export function AddShoppingItem({
                 </span>
 
                 <span className="add-shopping-item__product-info">
+
                   <span className="add-shopping-item__product-name">
                     Añadir «{query.trim()}»
                   </span>
@@ -815,8 +1119,10 @@ export function AddShoppingItem({
                   <span className="add-shopping-item__product-meta">
                     Artículo de texto libre
                   </span>
+
                 </span>
               </div>
+
             </div>
           )}
 
@@ -827,12 +1133,33 @@ export function AddShoppingItem({
             </p>
           )}
 
+          {/* UNAVAILABLE PRODUCT */}
+
+          {selectionUnavailable && (
+            <div className="add-shopping-item__unavailable">
+              <p role="alert">
+                El producto seleccionado ya no
+                está disponible.
+              </p>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={clearSearch}
+              >
+                Seleccionar otro producto
+              </Button>
+            </div>
+          )}
+
           {/* SELECTED PRODUCT */}
 
-          {selected && (
+          {selected && !selectionUnavailable && (
             <>
               <div className="add-shopping-item__selected">
+
                 <div className="add-shopping-item__selected-header">
+
                   <div
                     className="add-shopping-item__selected-icon"
                     aria-hidden="true"
@@ -841,6 +1168,7 @@ export function AddShoppingItem({
                   </div>
 
                   <div className="add-shopping-item__product-info">
+
                     <span className="add-shopping-item__product-name">
                       {selectedName}
                     </span>
@@ -852,6 +1180,7 @@ export function AddShoppingItem({
                           ? 'Vinculado al catálogo'
                           : 'Artículo libre'}
                     </span>
+
                   </div>
 
                   <CircleCheck
@@ -859,33 +1188,32 @@ export function AddShoppingItem({
                     className="add-shopping-item__selected-check"
                     aria-hidden="true"
                   />
+
                 </div>
 
-                {selectedProduct &&
-                  needsRestock(selectedProduct) && (
-                    <div className="add-shopping-item__suggestion">
-                      <Info
-                        size={18}
-                        aria-hidden="true"
-                      />
+                {/* UNIFIED RESTOCK INFORMATION */}
 
-                      <span>
-                        Reposición sugerida:{' '}
-                        <strong>
-                          {getRecommendedQuantity(
-                            selectedProduct,
-                          )}
-                          {' '}
-                          {selectedProduct.unit}
-                        </strong>
-                      </span>
-                    </div>
+                {selectedRestock && (
+                  <RestockInformation
+                    restock={selectedRestock}
+                  />
+                )}
+
+                {selectedProduct?.inventory &&
+                  !selectedRestock && (
+                    <p className="add-shopping-item__hint">
+                      No se dispone de información
+                      de stock válida para calcular
+                      la reposición.
+                    </p>
                   )}
 
                 {/* QUANTITY CONTROL */}
 
                 <div className="add-shopping-item__quantity">
+
                   <div className="add-shopping-item__quantity-stepper">
+
                     <Button
                       type="button"
                       variant="secondary"
@@ -905,7 +1233,6 @@ export function AddShoppingItem({
                     </Button>
 
                     <Input
-                      ref={quantityRef}
                       type="number"
                       min={1}
                       max={Number.MAX_SAFE_INTEGER}
@@ -917,6 +1244,7 @@ export function AddShoppingItem({
                           event.target.value,
                         )
                       }
+                      error={quantityError}
                       required
                       fullWidth
                     />
@@ -939,6 +1267,7 @@ export function AddShoppingItem({
                         aria-hidden="true"
                       />
                     </Button>
+
                   </div>
 
                   {selectedProduct && (
@@ -946,22 +1275,34 @@ export function AddShoppingItem({
                       {selectedUnit}
                     </span>
                   )}
+
                 </div>
 
-                {quantityError && (
-                  <p
-                    className="add-shopping-item__error"
-                    role="alert"
-                  >
-                    {quantityError}
-                  </p>
-                )}
+                {/* USE CURRENT RECOMMENDATION */}
+
+                {selectedRestock?.status === 'needed' &&
+                  quantityNumber !==
+                    selectedRestock.missingQuantity && (
+                    <button
+                      type="button"
+                      className="add-shopping-item__use-suggestion"
+                      onClick={applySuggestedQuantity}
+                    >
+                      Usar cantidad sugerida:
+                      {' '}
+                      {selectedRestock.missingQuantity}
+                      {' '}
+                      {selectedUnit}
+                    </button>
+                  )}
 
                 {/* CUSTOM PRODUCT FIELDS */}
 
                 {selected.kind === 'custom' && (
                   <div className="add-shopping-item__custom-fields">
+
                     <div className="add-shopping-item__field">
+
                       <label htmlFor={unitId}>
                         Unidad de medida
                       </label>
@@ -973,7 +1314,7 @@ export function AddShoppingItem({
                           setCustomUnit(
                             event.target.value,
                           )
-                          setConfirmMergeId(undefined)
+                          setConfirmation(null)
                           setError('')
                         }}
                       >
@@ -986,9 +1327,11 @@ export function AddShoppingItem({
                           </option>
                         ))}
                       </select>
+
                     </div>
 
                     <div className="add-shopping-item__field">
+
                       <label htmlFor={categoryId}>
                         Categoría
                       </label>
@@ -1000,7 +1343,8 @@ export function AddShoppingItem({
                           setCustomCategory(
                             event.target.value,
                           )
-                          setConfirmMergeId(undefined)
+                          setConfirmation(null)
+                          setError('')
                         }}
                       >
                         {customCategories.map(
@@ -1014,15 +1358,19 @@ export function AddShoppingItem({
                           ),
                         )}
                       </select>
+
                     </div>
+
                   </div>
                 )}
+
               </div>
 
               {/* DUPLICATE DETECTION */}
 
               {duplicate && (
                 <div className="add-shopping-item__duplicate">
+
                   <div className="add-shopping-item__duplicate-heading">
                     <Info
                       size={22}
@@ -1041,6 +1389,14 @@ export function AddShoppingItem({
                     {' '}pendientes de comprar.
                   </p>
 
+                  {selectedRestock?.status === 'covered' && (
+                    <p>
+                      La reposición ya está cubierta.
+                      Estás añadiendo una cantidad extra
+                      de forma manual.
+                    </p>
+                  )}
+
                   <div className="add-shopping-item__duplicate-preview">
                     <span>Nueva cantidad</span>
 
@@ -1053,24 +1409,34 @@ export function AddShoppingItem({
                     </strong>
                   </div>
 
-                  {confirmMergeId === duplicate.id && (
-                    <p>
-                      Confirma que deseas sumar ambas
-                      cantidades.
+                  {!mergeQuantityValid && (
+                    <p role="alert">
+                      La cantidad total supera
+                      el máximo permitido.
                     </p>
                   )}
+
+                  {confirmationValid && (
+                    <p role="status">
+                      Confirma que deseas sumar
+                      ambas cantidades.
+                    </p>
+                  )}
+
                 </div>
               )}
 
               {/* FORM ACTIONS */}
 
               <div className="add-shopping-item__actions">
+
                 <Button
                   type="button"
                   variant="secondary"
                   onClick={() => {
-                    if (confirmMergeId) {
-                      setConfirmMergeId(undefined)
+                    if (confirmation) {
+                      setConfirmation(null)
+                      setError('')
                     } else {
                       clearSearch()
                     }
@@ -1082,7 +1448,7 @@ export function AddShoppingItem({
                 <Button
                   type="submit"
                   leftIcon={
-                    confirmMergeId
+                    confirmationValid
                       ? <Check size={19} />
                       : <Plus size={19} />
                   }
@@ -1092,11 +1458,12 @@ export function AddShoppingItem({
                   }
                 >
                   {duplicate
-                    ? confirmMergeId === duplicate.id
+                    ? confirmationValid
                       ? 'Confirmar suma'
                       : 'Sumar cantidad'
                     : 'Añadir artículo'}
                 </Button>
+
               </div>
             </>
           )}
@@ -1127,6 +1494,7 @@ export function AddShoppingItem({
               </>
             )}
           </div>
+
         </form>
       </Card>
     </section>

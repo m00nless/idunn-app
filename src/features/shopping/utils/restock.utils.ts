@@ -7,22 +7,29 @@ import type {
 
 import {
   isValidShoppingQuantity,
+  normalizeIdentity,
 } from './shopping.utils'
 
 /* ========================================
    RESTOCK STATUS
    ======================================== */
 
-export type RestockStatus =
+export type ProductRestockStatus =
+  | 'sufficient'
   | 'needed'
   | 'covered'
   | 'review'
 
+export type RestockStatus = Exclude<
+  ProductRestockStatus,
+  'sufficient'
+>
+
 /* ========================================
-   RESTOCK SUGGESTION
+   RESTOCK DATA
    ======================================== */
 
-export interface RestockSuggestion {
+export interface ProductRestock {
   product: ShoppingCatalogProduct
 
   currentStock: number
@@ -33,22 +40,130 @@ export interface RestockSuggestion {
   purchasedQuantity: number
   missingQuantity: number
 
+  status: ProductRestockStatus
+}
+
+export interface RestockSuggestion
+  extends ProductRestock {
   status: RestockStatus
 }
 
 /* ========================================
-   NORMALIZE UNIT
+   SAFE QUANTITY SUM
    ======================================== */
 
-function normalizeUnit(unit: string): string {
-  return unit
-    .normalize('NFC')
-    .trim()
-    .toLowerCase()
+function sumQuantities(
+  items: readonly ShoppingItemData[],
+): number {
+  return items.reduce(
+    (total, item) =>
+      Math.min(
+        Number.MAX_SAFE_INTEGER,
+        total + item.quantity,
+      ),
+    0,
+  )
 }
 
 /* ========================================
-   GET RESTOCK SUGGESTIONS
+   GET INDIVIDUAL PRODUCT RESTOCK
+
+   Single source of truth for restock.
+   ======================================== */
+
+export function getProductRestock(
+  product: ShoppingCatalogProduct,
+  items: readonly ShoppingItemData[],
+): ProductRestock | null {
+  const inventory = product.inventory
+
+  if (!inventory) {
+    return null
+  }
+
+  const {
+    currentStock,
+    minimumStock,
+  } = inventory
+
+  /* Validate inventory quantities */
+
+  if (
+    !Number.isSafeInteger(currentStock) ||
+    !Number.isSafeInteger(minimumStock) ||
+    currentStock < 0 ||
+    minimumStock < 0
+  ) {
+    return null
+  }
+
+  /* Match product identity and unit */
+
+  const matchingItems = items.filter(
+    (item) =>
+      item.productId === product.id &&
+      (
+        !item.homeProductId ||
+        item.homeProductId === inventory.id
+      ) &&
+      normalizeIdentity(item.unit) ===
+        normalizeIdentity(product.unit) &&
+      isValidShoppingQuantity(item.quantity),
+  )
+
+  /* Calculate pending quantities */
+
+  const pendingQuantity = sumQuantities(
+    matchingItems.filter(
+      (item) => !item.purchased,
+    ),
+  )
+
+  /* Calculate purchased quantities */
+
+  const purchasedQuantity = sumQuantities(
+    matchingItems.filter(
+      (item) => item.purchased,
+    ),
+  )
+
+  /* Calculate missing quantities */
+
+  const shortage = Math.max(
+    0,
+    minimumStock - currentStock,
+  )
+
+  const missingQuantity = Math.max(
+    0,
+    shortage - pendingQuantity,
+  )
+
+  /* Determine restock status */
+
+  const status: ProductRestockStatus =
+    shortage === 0
+      ? 'sufficient'
+      : missingQuantity === 0
+        ? 'covered'
+        : purchasedQuantity > 0
+          ? 'review'
+          : 'needed'
+
+  return {
+    product,
+    currentStock,
+    minimumStock,
+    shortage,
+    pendingQuantity,
+    purchasedQuantity,
+    missingQuantity,
+    status,
+  }
+}
+
+/* ========================================
+   GET GLOBAL RESTOCK SUGGESTIONS
    ======================================== */
 
 export function getRestockSuggestions(
@@ -58,87 +173,21 @@ export function getRestockSuggestions(
   const suggestions: RestockSuggestion[] = []
 
   for (const product of products) {
-    const inventory = product.inventory
-
-    if (!inventory) {
-      continue
-    }
-
-    const {
-      currentStock,
-      minimumStock,
-    } = inventory
-
-    /* Validate inventory quantities */
+    const restock = getProductRestock(
+      product,
+      items,
+    )
 
     if (
-      !Number.isSafeInteger(currentStock) ||
-      !Number.isSafeInteger(minimumStock) ||
-      currentStock < 0 ||
-      minimumStock < 0
+      !restock ||
+      restock.status === 'sufficient'
     ) {
       continue
     }
 
-    /* Only products below minimum stock */
-
-    if (currentStock >= minimumStock) {
-      continue
-    }
-
-    const shortage =
-      minimumStock - currentStock
-
-    /* Match linked products and units */
-
-    const matchingItems = items.filter(
-      (item) =>
-        item.productId === product.id &&
-        normalizeUnit(item.unit) ===
-          normalizeUnit(product.unit) &&
-        isValidShoppingQuantity(item.quantity),
-    )
-
-    const pendingQuantity = matchingItems
-      .filter((item) => !item.purchased)
-      .reduce(
-        (total, item) =>
-          total + item.quantity,
-        0,
-      )
-
-    const purchasedQuantity = matchingItems
-      .filter((item) => item.purchased)
-      .reduce(
-        (total, item) =>
-          total + item.quantity,
-        0,
-      )
-
-    const missingQuantity = Math.max(
-      0,
-      shortage - pendingQuantity,
-    )
-
-    /* A purchased item may not yet be
-       reflected in the inventory. */
-
-    const status: RestockStatus =
-      missingQuantity === 0
-        ? 'covered'
-        : purchasedQuantity > 0
-          ? 'review'
-          : 'needed'
-
     suggestions.push({
-      product,
-      currentStock,
-      minimumStock,
-      shortage,
-      pendingQuantity,
-      purchasedQuantity,
-      missingQuantity,
-      status,
+      ...restock,
+      status: restock.status,
     })
   }
 
@@ -186,11 +235,33 @@ export function getRestockSuggestions(
 }
 
 /* ========================================
+   GET DEFAULT PURCHASE QUANTITY
+
+   Use restock recommendation only when
+   additional replenishment is needed.
+   ======================================== */
+
+export function getDefaultPurchaseQuantity(
+  restock: ProductRestock | null,
+): number {
+  if (
+    restock?.status === 'needed' &&
+    isValidShoppingQuantity(
+      restock.missingQuantity,
+    )
+  ) {
+    return restock.missingQuantity
+  }
+
+  return 1
+}
+
+/* ========================================
    CREATE RESTOCK ITEM
    ======================================== */
 
 export function createRestockItem(
-  suggestion: RestockSuggestion,
+  suggestion: ProductRestock,
 ): NewShoppingItem | null {
   const {
     product,

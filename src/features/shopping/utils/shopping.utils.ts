@@ -37,7 +37,7 @@ export function normalizeSearch(
    NORMALIZE ITEM IDENTITY
    ======================================== */
 
-function normalizeIdentity(
+export function normalizeIdentity(
   value: string,
 ): string {
   return value
@@ -179,38 +179,12 @@ export function getShoppingProductSource(
 }
 
 /* ========================================
-   RECOMMENDED QUANTITY
+   SEARCH PRIORITY
    ======================================== */
 
-export function getRecommendedQuantity(
+type ShoppingProductPriority = (
   product: ShoppingCatalogProduct,
-): number {
-  if (!product.inventory) {
-    return 1
-  }
-
-  const missing =
-    product.inventory.minimumStock -
-    product.inventory.currentStock
-
-  return isValidShoppingQuantity(missing)
-    ? missing
-    : 1
-}
-
-/* ========================================
-   LOW STOCK CHECK
-   ======================================== */
-
-export function needsRestock(
-  product: ShoppingCatalogProduct,
-): boolean {
-  return Boolean(
-    product.inventory &&
-    product.inventory.currentStock <
-      product.inventory.minimumStock,
-  )
-}
+) => number
 
 /* ========================================
    SEARCH CATALOG
@@ -220,6 +194,7 @@ export function searchShoppingCatalog(
   products: readonly ShoppingCatalogProduct[],
   query: string,
   limit = 8,
+  getPriority?: ShoppingProductPriority,
 ): ShoppingCatalogProduct[] {
   const normalizedQuery = normalizeSearch(query)
 
@@ -245,22 +220,30 @@ export function searchShoppingCatalog(
         text.includes(term),
       )
     })
+    .map((product) => ({
+      product,
+      priority: getPriority?.(product) ?? 0,
+    }))
     .sort((first, second) => {
+      /* Inventory products first */
+
       const inventoryPriority =
-        Number(Boolean(second.inventory)) -
-        Number(Boolean(first.inventory))
+        Number(Boolean(second.product.inventory)) -
+        Number(Boolean(first.product.inventory))
 
       if (inventoryPriority !== 0) {
         return inventoryPriority
       }
 
+      /* Exact name matches first */
+
       const exactPriority =
         Number(
-          normalizeSearch(second.name) ===
+          normalizeSearch(second.product.name) ===
             normalizedQuery,
         ) -
         Number(
-          normalizeSearch(first.name) ===
+          normalizeSearch(first.product.name) ===
             normalizedQuery,
         )
 
@@ -268,20 +251,22 @@ export function searchShoppingCatalog(
         return exactPriority
       }
 
-      const restockPriority =
-        Number(needsRestock(second)) -
-        Number(needsRestock(first))
+      /* Custom restock priority */
 
-      if (restockPriority !== 0) {
-        return restockPriority
+      const priorityDifference =
+        second.priority - first.priority
+
+      if (priorityDifference !== 0) {
+        return priorityDifference
       }
 
-      return first.name.localeCompare(
-        second.name,
+      return first.product.name.localeCompare(
+        second.product.name,
         'es',
       )
     })
     .slice(0, safeLimit)
+    .map((entry) => entry.product)
 }
 
 /* ========================================
