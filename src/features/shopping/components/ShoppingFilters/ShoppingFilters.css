@@ -1,0 +1,617 @@
+
+/* ========================================
+   SHOPPING FILTERS - FOREST PREMIUM
+   ======================================== */
+
+.shopping-filters {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  width: 100%;
+  min-width: 0;
+}
+
+.shopping-filters__card {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  min-width: 0;
+}
+
+/* ========================================
+   FILTER HEADER
+   ======================================== */
+
+.shopping-filters__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-2);
+}
+
+.shopping-filters__heading {
+  display: inline-flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.shopping-filters__heading svg {
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+}
+
+.shopping-filters__heading h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-tight);
+}
+
+/* ========================================
+   CLEAR FILTERS
+   ======================================== */
+
+.shopping-filters__clear {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: var(--control-height);
+
+  padding: var(--space-1);
+
+  color: var(--color-action-text);
+  background: transparent;
+
+  border: none;
+  border-radius: var(--radius-control);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   SEARCH ROW
+   ======================================== */
+
+.shopping-filters__search {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+
+  align-items: stretch;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.shopping-filters__search-field {
+  position: relative;
+
+  min-width: 0;
+}
+
+/* Use our own accessible clear button. */
+
+.shopping-filters__search-field
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.shopping-filters__search-field
+.idunn-input__control {
+  padding-inline-end: 44px;
+}
+
+/* ========================================
+   CLEAR SEARCH
+   ======================================== */
+
+.shopping-filters__search-clear {
+  position: absolute;
+
+  inset-block-start: 0;
+  inset-inline-end: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: var(--control-height);
+
+  padding: 0;
+
+  color: var(--color-text-secondary);
+  background: transparent;
+
+  border: none;
+  border-radius: var(--radius-control);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   CATEGORY TOGGLE
+   ======================================== */
+
+.shopping-filters__category-toggle {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--space-2);
+
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+
+  padding: var(--space-2);
+
+  color: var(--color-action-text);
+  background-color: var(--color-input-background);
+
+  border:
+    var(--border-width) solid
+    var(--color-input-border);
+
+  border-radius: var(--radius-control);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  cursor: pointer;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.shopping-filters__category-toggle > span:not(
+  .shopping-filters__active-dot
+) {
+  display: none;
+}
+
+.shopping-filters__category-toggle--active {
+  background-color: var(--color-success-soft);
+  border-color: var(--color-primary);
+}
+
+.shopping-filters__active-dot {
+  position: absolute;
+
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+
+  width: 7px;
+  height: 7px;
+
+  background-color: var(--color-primary);
+
+  border-radius: var(--radius-full);
+}
+
+/* ========================================
+   STATUS SEGMENTED CONTROL
+   ======================================== */
+
+.shopping-filters__statuses {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  padding: var(--space-1);
+
+  background-color: var(--color-background);
+
+  border:
+    var(--border-width) solid
+    var(--color-border);
+
+  border-radius: 12px;
+}
+
+/* ========================================
+   STATUS BUTTON
+   ======================================== */
+
+.shopping-filters__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+  min-height: 56px;
+
+  padding: var(--space-2);
+
+  color: var(--color-text-secondary);
+  background-color: transparent;
+
+  border:
+    var(--border-width) solid transparent;
+
+  border-radius: var(--radius-control);
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+/* ========================================
+   STATUS LABEL
+   ======================================== */
+
+.shopping-filters__status-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  color: inherit;
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-normal);
+  text-align: center;
+
+  overflow-wrap: anywhere;
+}
+
+.shopping-filters__status-label svg {
+  display: none;
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   STATUS COUNT
+   ======================================== */
+
+.shopping-filters__status-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 24px;
+
+  padding: 2px var(--space-2);
+
+  color: inherit;
+  background-color: var(--color-surface-raised);
+
+  border-radius: var(--radius-full);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ACTIVE STATUS
+   ======================================== */
+
+.shopping-filters__status--active {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+}
+
+.shopping-filters__status--active
+.shopping-filters__status-count {
+  background-color: rgb(0 0 0 / 10%);
+}
+
+/* ========================================
+   CATEGORY PANEL
+   ======================================== */
+
+.shopping-filters__category-panel {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  padding-top: var(--space-4);
+
+  border-top:
+    var(--border-width) solid
+    var(--color-border);
+}
+
+.shopping-filters__category-panel[hidden] {
+  display: none;
+}
+
+.shopping-filters__category-label {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   CATEGORY SELECT
+   ======================================== */
+
+.shopping-filters__select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+
+  padding: var(--space-2) var(--space-3);
+
+  color: var(--color-text);
+  background-color: var(--color-input-background);
+
+  border:
+    var(--border-width) solid
+    var(--color-input-border);
+
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+
+  cursor: pointer;
+}
+
+.shopping-filters__select option {
+  color: var(--color-text);
+  background-color: var(--color-input-background);
+}
+
+/* ========================================
+   ACTIVE FILTER CHIPS
+   ======================================== */
+
+.shopping-filters__active {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: var(--space-2);
+}
+
+.shopping-filters__chip {
+  display: inline-flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-height: 36px;
+  max-width: 100%;
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  color: var(--color-action-text);
+  background-color: var(--color-success-soft);
+
+  border:
+    var(--border-width) solid transparent;
+
+  border-radius: var(--radius-full);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  cursor: pointer;
+}
+
+.shopping-filters__chip svg {
+  flex-shrink: 0;
+}
+
+.shopping-filters__chip span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   RESULTS COUNTER
+   ======================================== */
+
+.shopping-filters__results {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+.shopping-filters__results strong {
+  color: var(--color-text);
+
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   HOVER STATES
+   ======================================== */
+
+@media (hover: hover) {
+  .shopping-filters__clear:hover {
+    text-decoration: underline;
+  }
+
+  .shopping-filters__search-clear:hover {
+    color: var(--color-action-text);
+  }
+
+  .shopping-filters__category-toggle:hover,
+  .shopping-filters__status:not(
+    .shopping-filters__status--active
+  ):hover {
+    background-color: var(--color-surface-hover);
+  }
+
+  .shopping-filters__chip:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+/* ========================================
+   KEYBOARD FOCUS
+   ======================================== */
+
+.shopping-filters button:focus-visible,
+.shopping-filters__select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   TOUCH DEVICES
+   ======================================== */
+
+@media (pointer: coarse) {
+  .shopping-filters__chip {
+    min-height: var(--control-height);
+  }
+}
+
+/* ========================================
+   SMALL MOBILE
+   ======================================== */
+
+@media (max-width: 359px) {
+  .shopping-filters__status {
+    padding-inline: var(--space-1);
+  }
+
+  .shopping-filters__status-label {
+    font-size: 0.6875rem;
+  }
+}
+
+/* ========================================
+   TABLET
+   ======================================== */
+
+@media (min-width: 640px) {
+  .shopping-filters__heading h2 {
+    font-size: var(--font-size-lg);
+  }
+
+  .shopping-filters__clear {
+    font-size: var(--font-size-sm);
+  }
+
+  .shopping-filters__category-toggle {
+    padding-inline: var(--space-4);
+  }
+
+  .shopping-filters__category-toggle > span:not(
+    .shopping-filters__active-dot
+  ) {
+    display: inline;
+  }
+
+  .shopping-filters__status {
+    flex-direction: row;
+
+    gap: var(--space-3);
+
+    min-height: var(--control-height);
+
+    padding-inline: var(--space-3);
+  }
+
+  .shopping-filters__status-label {
+    gap: var(--space-2);
+
+    font-size: var(--font-size-sm);
+  }
+
+  .shopping-filters__status-label svg {
+    display: block;
+  }
+
+  .shopping-filters__category-panel {
+    max-width: 420px;
+  }
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .shopping-filters__card {
+    gap: var(--space-5);
+  }
+
+  .shopping-filters__statuses {
+    gap: var(--space-2);
+  }
+}
+
+/* ========================================
+   HIGH CONTRAST MODE
+   ======================================== */
+
+@media (forced-colors: active) {
+  .shopping-filters__status--active {
+    border: 2px solid Highlight;
+  }
+
+  .shopping-filters__category-toggle--active {
+    border: 2px solid Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .shopping-filters__status,
+  .shopping-filters__category-toggle {
+    transition: none;
+  }
+}

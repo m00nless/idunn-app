@@ -1,165 +1,57 @@
 
-import { useState } from 'react'
-
 import {
-  CircleCheck,
   RefreshCw,
-  ShoppingBasket,
-  ShoppingCart,
-  Sprout,
   Users,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
-import { ProgressBar } from '../../../shared/components/ProgressBar'
 
-import { ShoppingItem } from '../components/ShoppingItem'
+import { ShoppingSummary } from '../components/ShoppingSummary'
+import { ShoppingFilters } from '../components/ShoppingFilters'
+import { AddShoppingItem } from '../components/AddShoppingItem'
+import { ShoppingList } from '../components/ShoppingList'
+import { RestockSuggestions } from '../components/RestockSuggestions'
+
+import { useShoppingList } from '../hooks'
 
 import { shoppingMock } from '../mocks/shopping.mock'
-
-import type {
-  ShoppingItemChanges,
-  ShoppingItemData,
-} from '../types/shopping.types'
+import { shoppingCatalogMock } from '../mocks/shoppingCatalog.mock'
 
 import './ShoppingPage.css'
 
 /* ========================================
-   SHOPPING PAGE
+   SHOPPING PAGE - FOREST PREMIUM V3
    ======================================== */
 
 export function ShoppingPage() {
-  const [items, setItems] =
-    useState<ShoppingItemData[]>(shoppingMock)
-
-  const pendingItems = items.filter(
-    (item) => !item.purchased,
-  )
-
-  const purchasedItems = items.filter(
-    (item) => item.purchased,
-  )
-
-  const totalCount = items.length
-
-  const pendingCount = pendingItems.length
-
-  const purchasedCount = purchasedItems.length
-
-  const isCompleted =
-    totalCount > 0 && pendingCount === 0
-
-  const summaryTitle =
-    totalCount === 0
-      ? 'Tu lista está vacía'
-      : isCompleted
-        ? 'Todo listo'
-        : `${pendingCount} ${
-            pendingCount === 1
-              ? 'pendiente'
-              : 'pendientes'
-          }`
-
   /* ========================================
-     TOGGLE PURCHASED
+     SHOPPING LIST STATE
      ======================================== */
 
-  function toggleItem(
-    id: string,
-    purchased: boolean,
-  ) {
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id
-          ? { ...item, purchased }
-          : item,
-      ),
-    )
-  }
+  const {
+    items,
+    products,
+    visibleItems,
+    counts,
+    categories,
+    filters,
+    actionMessage,
+    demoVersion,
 
-  /* ========================================
-     UPDATE QUANTITY
-     ======================================== */
-
-  function updateQuantity(
-    id: string,
-    quantity: number,
-  ) {
-    if (
-      !Number.isSafeInteger(quantity) ||
-      quantity < 1
-    ) {
-      return
-    }
-
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id && !item.purchased
-          ? { ...item, quantity }
-          : item,
-      ),
-    )
-  }
-
-  /* ========================================
-     EDIT ITEM
-     ======================================== */
-
-  function editItem(
-    id: string,
-    changes: ShoppingItemChanges,
-  ) {
-    const name = changes.name.trim()
-    const unit = changes.unit.trim()
-
-    if (
-      !name ||
-      !unit ||
-      !Number.isSafeInteger(changes.quantity) ||
-      changes.quantity < 1
-    ) {
-      return
-    }
-
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id && !item.purchased
-          ? {
-              ...item,
-              name,
-              unit,
-              quantity: changes.quantity,
-            }
-          : item,
-      ),
-    )
-  }
-
-  /* ========================================
-     REMOVE ITEM
-     ======================================== */
-
-  function removeItem(id: string) {
-    setItems((currentItems) =>
-      currentItems.filter(
-        (item) => item.id !== id,
-      ),
-    )
-  }
-
-  /* ========================================
-     RESET TEMPORARY DEMO
-     ======================================== */
-
-  function resetDemo() {
-    setItems(
-      shoppingMock.map((item) => ({
-        ...item,
-      })),
-    )
-  }
+    setFilters,
+    clearFilters,
+    addItem,
+    toggleItem,
+    updateQuantity,
+    editItem,
+    removeItem,
+    resetDemo,
+  } = useShoppingList({
+    initialItems: shoppingMock,
+    products: shoppingCatalogMock,
+  })
 
   /* ========================================
      PAGE CONTENT
@@ -168,205 +60,100 @@ export function ShoppingPage() {
   return (
     <section className="shopping-page">
 
+      {/* PAGE HEADER */}
+
       <PageHeader
         eyebrow="Organiza tus compras"
         title="Lista de la compra"
         description="Cada pequeño gesto cuenta."
       />
 
-      {/* TEMPORARY SHOPPING SUMMARY */}
+      {/* GLOBAL SHOPPING SUMMARY */}
 
-      <Card
-        variant="featured"
-        padding="lg"
-        className="shopping-page__summary"
-      >
-        <div className="shopping-page__summary-header">
+      <ShoppingSummary
+        totalItems={counts.total}
+        completedItems={counts.completed}
+        homeName="Mi hogar"
+      />
 
-          <div className="shopping-page__summary-content">
+      {/* RESPONSIVE WORKSPACE */}
 
-            <div className="shopping-page__summary-eyebrow">
-              <ShoppingBasket
-                size={17}
-                aria-hidden="true"
-              />
+      <div className="shopping-page__workspace">
 
-              <span>
-                Progreso de la compra
-              </span>
-            </div>
+        {/* SHOPPING TOOLS */}
 
-            <h2
-              className="shopping-page__summary-title"
-              aria-live="polite"
+        <aside
+          className="shopping-page__tools"
+          aria-label="Añadir productos y sugerencias"
+        >
+
+          {/* SMART PRODUCT SEARCH */}
+
+          <AddShoppingItem
+            key={`add-${demoVersion}`}
+            products={products}
+            items={items}
+            onAdd={addItem}
+          />
+
+          {/* RESTOCK SUGGESTIONS */}
+
+          <RestockSuggestions
+            key={`restock-${demoVersion}`}
+            products={products}
+            items={items}
+            onAdd={addItem}
+            maxItems={5}
+          />
+
+        </aside>
+
+        {/* MAIN SHOPPING CONTENT */}
+
+        <div className="shopping-page__list-column">
+
+          {/* SEARCH AND FILTERS */}
+
+          <ShoppingFilters
+            key={`filters-${demoVersion}`}
+            filters={filters}
+            counts={counts}
+            categories={categories}
+            visibleCount={visibleItems.length}
+            onChange={setFilters}
+          />
+
+          {/* ACTION FEEDBACK */}
+
+          {actionMessage && (
+            <Card
+              variant="outline"
+              padding="md"
+              className="shopping-page__feedback"
             >
-              {summaryTitle}
-            </h2>
+              <p role="status">
+                {actionMessage}
+              </p>
+            </Card>
+          )}
 
-            <p>
-              Una compra organizada,
-              un hogar en equilibrio.
-            </p>
+          {/* SHOPPING ITEMS */}
 
-          </div>
-
-          <div
-            className="shopping-page__summary-brand"
-            aria-hidden="true"
-          >
-            <Sprout
-              size={44}
-              strokeWidth={1.7}
-            />
-          </div>
+          <ShoppingList
+            key={`list-${demoVersion}`}
+            items={visibleItems}
+            totalCount={counts.total}
+            filters={filters}
+            onToggle={toggleItem}
+            onQuantityChange={updateQuantity}
+            onEdit={editItem}
+            onRemove={removeItem}
+            onClearFilters={clearFilters}
+          />
 
         </div>
 
-        <ProgressBar
-          value={purchasedCount}
-          max={totalCount}
-          label="Progreso de la compra"
-          description={`${purchasedCount} de ${totalCount} productos comprados`}
-          valueText={`${purchasedCount} de ${totalCount} productos comprados`}
-          variant="featured"
-          showValue
-        />
-
-      </Card>
-
-      {/* PENDING ITEMS */}
-
-      <section
-        className="shopping-page__group"
-        aria-labelledby="shopping-pending-title"
-      >
-        <header className="shopping-page__group-header">
-          <div className="shopping-page__group-heading">
-
-            <ShoppingCart
-              size={21}
-              aria-hidden="true"
-            />
-
-            <h2 id="shopping-pending-title">
-              Por comprar
-            </h2>
-
-            <span className="shopping-page__group-count">
-              {pendingCount}
-            </span>
-
-          </div>
-        </header>
-
-        {pendingItems.length === 0 ? (
-
-          <Card className="shopping-page__empty">
-
-            <CircleCheck
-              size={32}
-              aria-hidden="true"
-            />
-
-            <h3>
-              {totalCount === 0
-                ? 'Tu lista está vacía'
-                : 'Todo en equilibrio'}
-            </h3>
-
-            <p>
-              No tienes productos pendientes.
-            </p>
-
-          </Card>
-
-        ) : (
-
-          <ul className="shopping-page__items">
-
-            {pendingItems.map((item) => (
-              <li key={item.id}>
-
-                <ShoppingItem
-                  item={item}
-                  onToggle={toggleItem}
-                  onQuantityChange={updateQuantity}
-                  onEdit={editItem}
-                  onRemove={removeItem}
-                />
-
-              </li>
-            ))}
-
-          </ul>
-
-        )}
-
-      </section>
-
-      {/* PURCHASED ITEMS */}
-
-      <section
-        className="shopping-page__group"
-        aria-labelledby="shopping-purchased-title"
-      >
-        <header className="shopping-page__group-header">
-
-          <div className="shopping-page__group-heading">
-
-            <CircleCheck
-              size={21}
-              aria-hidden="true"
-            />
-
-            <h2 id="shopping-purchased-title">
-              Comprados
-            </h2>
-
-            <span className="shopping-page__group-count">
-              {purchasedCount}
-            </span>
-
-          </div>
-
-        </header>
-
-        {purchasedItems.length === 0 ? (
-
-          <Card className="shopping-page__empty">
-            <ShoppingBasket
-              size={28}
-              aria-hidden="true"
-            />
-
-            <p>
-              Todavía no hay productos comprados.
-            </p>
-          </Card>
-
-        ) : (
-
-          <ul className="shopping-page__items">
-
-            {purchasedItems.map((item) => (
-              <li key={item.id}>
-
-                <ShoppingItem
-                  item={item}
-                  onToggle={toggleItem}
-                  onQuantityChange={updateQuantity}
-                  onEdit={editItem}
-                  onRemove={removeItem}
-                />
-
-              </li>
-            ))}
-
-          </ul>
-
-        )}
-
-      </section>
+      </div>
 
       {/* DEMO FOOTER */}
 

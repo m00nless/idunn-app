@@ -1,9 +1,7 @@
 
 import { useState } from 'react'
 
-import type {
-  FormEvent,
-} from 'react'
+import type { FormEvent } from 'react'
 
 import {
   Apple,
@@ -33,6 +31,11 @@ import type {
   ShoppingItemChanges,
 } from '../../types/shopping.types'
 
+import {
+  getShoppingProductSource,
+  isValidShoppingQuantity,
+} from '../../utils/shopping.utils'
+
 import './ShoppingItem.css'
 
 /* ========================================
@@ -55,7 +58,7 @@ export interface ShoppingItemProps {
   onEdit: (
     id: string,
     changes: ShoppingItemChanges,
-  ) => void
+  ) => string | void
 
   onRemove: (id: string) => void
 
@@ -111,19 +114,31 @@ export function ShoppingItem({
   const [draftUnit, setDraftUnit] =
     useState(item.unit)
 
+  const [editError, setEditError] =
+    useState('')
+
   const ProductIcon =
     categoryIcons[item.icon] ?? Package
+
+  const source = getShoppingProductSource(item)
+
+  const isLinked = source !== 'custom'
+
+  const sourceLabel =
+    source === 'inventory'
+      ? 'Despensa'
+      : source === 'catalog'
+        ? 'Catálogo'
+        : 'Artículo libre'
 
   const canEdit =
     !disabled && !item.purchased
 
-  const quantityNumber =
-    Number(draftQuantity)
+  const quantityNumber = Number(draftQuantity)
 
   const quantityError =
     draftQuantity.trim() === '' ||
-    !Number.isSafeInteger(quantityNumber) ||
-    quantityNumber < 1
+    !isValidShoppingQuantity(quantityNumber)
       ? 'Introduce una cantidad entera superior a cero.'
       : undefined
 
@@ -151,15 +166,13 @@ export function ShoppingItem({
     if (disabled) return
 
     setPanel('none')
-
     onToggle(item.id, purchased)
   }
 
   function changeQuantity(quantity: number) {
     if (
       !canEdit ||
-      !Number.isSafeInteger(quantity) ||
-      quantity < 1
+      !isValidShoppingQuantity(quantity)
     ) {
       return
     }
@@ -173,7 +186,7 @@ export function ShoppingItem({
     setDraftName(item.name)
     setDraftQuantity(String(item.quantity))
     setDraftUnit(item.unit)
-
+    setEditError('')
     setPanel('edit')
   }
 
@@ -184,12 +197,24 @@ export function ShoppingItem({
 
     if (!canSave) return
 
-    onEdit(item.id, {
-      name: draftName.trim(),
+    const result = onEdit(item.id, {
+      name: isLinked
+        ? item.name
+        : draftName.trim(),
+
       quantity: quantityNumber,
-      unit: draftUnit.trim(),
+
+      unit: isLinked
+        ? item.unit
+        : draftUnit.trim(),
     })
 
+    if (typeof result === 'string') {
+      setEditError(result)
+      return
+    }
+
+    setEditError('')
     setPanel('none')
   }
 
@@ -206,9 +231,6 @@ export function ShoppingItem({
       className={classes}
     >
       <div className="shopping-item__content">
-
-        {/* MAIN PRODUCT ROW */}
-
         <div className="shopping-item__main">
 
           {/* PURCHASE CHECKBOX */}
@@ -249,9 +271,13 @@ export function ShoppingItem({
             <p className="shopping-item__category">
               {item.category}
             </p>
+
+            <p className="shopping-item__category">
+              {sourceLabel}
+            </p>
           </div>
 
-          {/* OPTIONS BUTTON */}
+          {/* OPTIONS */}
 
           <button
             type="button"
@@ -276,9 +302,7 @@ export function ShoppingItem({
           {/* QUANTITY CONTROL */}
 
           <div className="shopping-item__quantity">
-
             {item.purchased ? (
-
               <div className="shopping-item__purchased-quantity">
                 <CircleCheck
                   size={18}
@@ -289,16 +313,13 @@ export function ShoppingItem({
                   {item.quantity} {item.unit}
                 </span>
               </div>
-
             ) : (
-
               <>
                 <span className="shopping-item__quantity-label">
                   Cantidad
                 </span>
 
                 <div className="shopping-item__stepper">
-
                   <button
                     type="button"
                     className="shopping-item__stepper-button"
@@ -346,44 +367,33 @@ export function ShoppingItem({
                       aria-hidden="true"
                     />
                   </button>
-
                 </div>
 
                 <span className="shopping-item__unit">
                   {item.unit}
                 </span>
               </>
-
             )}
-
           </div>
-
         </div>
 
         {/* CONTEXTUAL ACTIONS */}
 
         {panel === 'options' && !disabled && (
           <div className="shopping-item__panel">
-
             {item.purchased ? (
-
               <button
                 type="button"
                 className="shopping-item__menu-action"
-                onClick={() =>
-                  handleToggle(false)
-                }
+                onClick={() => handleToggle(false)}
               >
                 <Undo2
                   size={18}
                   aria-hidden="true"
                 />
-
                 Volver a pendientes
               </button>
-
             ) : (
-
               <button
                 type="button"
                 className="shopping-item__menu-action"
@@ -394,26 +404,23 @@ export function ShoppingItem({
                   aria-hidden="true"
                 />
 
-                Editar producto
+                {isLinked
+                  ? 'Editar cantidad'
+                  : 'Editar producto'}
               </button>
-
             )}
 
             <button
               type="button"
               className="shopping-item__menu-action shopping-item__menu-action--danger"
-              onClick={() =>
-                setPanel('remove')
-              }
+              onClick={() => setPanel('remove')}
             >
               <Trash2
                 size={18}
                 aria-hidden="true"
               />
-
               Eliminar artículo
             </button>
-
           </div>
         )}
 
@@ -424,11 +431,21 @@ export function ShoppingItem({
             className="shopping-item__panel shopping-item__editor"
             onSubmit={saveChanges}
           >
-            <h4>Editar producto</h4>
+            <h4>
+              {isLinked
+                ? 'Editar cantidad'
+                : 'Editar producto'}
+            </h4>
 
             <Input
               label="Nombre del producto"
               value={draftName}
+              readOnly={isLinked}
+              helperText={
+                isLinked
+                  ? 'Producto vinculado al catálogo.'
+                  : undefined
+              }
               onChange={(event) =>
                 setDraftName(event.target.value)
               }
@@ -437,7 +454,6 @@ export function ShoppingItem({
             />
 
             <div className="shopping-item__editor-fields">
-
               <Input
                 label="Cantidad"
                 type="number"
@@ -458,22 +474,26 @@ export function ShoppingItem({
               <Input
                 label="Unidad"
                 value={draftUnit}
+                readOnly={isLinked}
                 onChange={(event) =>
                   setDraftUnit(event.target.value)
                 }
                 required
                 fullWidth
               />
-
             </div>
+
+            {editError && (
+              <p role="alert">
+                {editError}
+              </p>
+            )}
 
             <div className="shopping-item__panel-actions">
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() =>
-                  setPanel('none')
-                }
+                onClick={() => setPanel('none')}
               >
                 Cancelar
               </Button>
@@ -485,7 +505,6 @@ export function ShoppingItem({
                 Guardar cambios
               </Button>
             </div>
-
           </form>
         )}
 
@@ -493,7 +512,6 @@ export function ShoppingItem({
 
         {panel === 'remove' && !disabled && (
           <div className="shopping-item__panel shopping-item__confirmation">
-
             <div className="shopping-item__confirmation-heading">
               <Trash2
                 size={22}
@@ -505,17 +523,15 @@ export function ShoppingItem({
 
             <p>
               El artículo se eliminará de la lista
-              de la compra.
+              de la compra, no del catálogo ni de
+              la despensa.
             </p>
 
             <div className="shopping-item__panel-actions">
-
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() =>
-                  setPanel('none')
-                }
+                onClick={() => setPanel('none')}
               >
                 Cancelar
               </Button>
@@ -527,12 +543,9 @@ export function ShoppingItem({
               >
                 Eliminar
               </Button>
-
             </div>
-
           </div>
         )}
-
       </div>
     </Card>
   )
