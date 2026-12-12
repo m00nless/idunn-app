@@ -217,4 +217,8 @@
   .home-layout__main {
     padding: var(--space-8);
   }
+
+  .home-layout__content {
+    margin-inline: 0 auto;
+  }
 }

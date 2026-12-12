@@ -1,17 +1,13 @@
 
 import {
+  Package,
   AlertTriangle,
-  Archive,
-  CheckCircle,
-  CircleX,
-  Crown,
-  User,
+  CircleCheck,
+  Users,
 } from 'lucide-react'
 
-import { Card } from '../../../shared/components/Card'
-import { Button } from '../../../shared/components/Button'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { Badge } from '../../../shared/components/Badge'
+import { StatCard } from '../../../shared/components/StatCard'
 
 import './DashboardPage.css'
 
@@ -25,129 +21,40 @@ export function DashboardPage() {
         description="Todo lo que necesitas, en un solo lugar."
       />
 
-      <div className="dashboard-page__grid">
+      <section
+        className="dashboard-page__stats"
+        aria-label="Resumen del hogar"
+      >
+        <StatCard
+          title="En despensa"
+          value={48}
+          description="Productos registrados"
+          icon={<Package />}
+        />
 
-        {/* DEFAULT CARD */}
+        <StatCard
+          title="Stock bajo"
+          value={3}
+          description="Necesitan reposición"
+          icon={<AlertTriangle />}
+          variant="warning"
+        />
 
-        <Card variant="default">
-          <div className="dashboard-page__card-content">
-            <h2>Tarjeta estándar</h2>
+        <StatCard
+          title="Comprados"
+          value={4}
+          description="En la lista actual"
+          icon={<CircleCheck />}
+          variant="success"
+        />
 
-            <p>
-              Información general de tu hogar.
-            </p>
-
-            <div className="dashboard-page__badges">
-              <Badge
-                variant="success"
-                icon={<CheckCircle />}
-              >
-                Disponible
-              </Badge>
-
-              <Badge
-                variant="warning"
-                icon={<AlertTriangle />}
-              >
-                Stock bajo
-              </Badge>
-
-              <Badge
-                variant="danger"
-                icon={<CircleX />}
-              >
-                Agotado
-              </Badge>
-            </div>
-
-            <Button>
-              Ver productos
-            </Button>
-          </div>
-        </Card>
-
-        {/* RAISED CARD */}
-
-        <Card variant="raised">
-          <div className="dashboard-page__card-content">
-            <h2>Tarjeta elevada</h2>
-
-            <p>
-              Contenido con mayor importancia visual.
-            </p>
-
-            <div className="dashboard-page__badges">
-              <Badge
-                variant="neutral"
-                icon={<Archive />}
-              >
-                Archivado
-              </Badge>
-
-              <Badge
-                variant="featured"
-                icon={<Crown />}
-              >
-                Propietario
-              </Badge>
-
-              <Badge
-                variant="outline"
-                icon={<User />}
-              >
-                Miembro
-              </Badge>
-            </div>
-
-            <Button variant="secondary">
-              Ver detalles
-            </Button>
-          </div>
-        </Card>
-
-        {/* FEATURED CARD */}
-
-        <Card variant="featured" padding="lg">
-          <div className="dashboard-page__card-content">
-            <Badge variant="warning" size="sm">
-              Compra pendiente
-            </Badge>
-
-            <h2>Próxima compra</h2>
-
-            <p>
-              Tienes 8 productos pendientes.
-            </p>
-          </div>
-        </Card>
-
-        {/* OUTLINE CARD */}
-
-        <Card variant="outline">
-          <div className="dashboard-page__card-content">
-            <h2>Tamaños de Badge</h2>
-
-            <p>
-              Indicadores adaptados a distintos espacios.
-            </p>
-
-            <div className="dashboard-page__badges">
-              <Badge variant="success" size="sm">
-                Disponible
-              </Badge>
-
-              <Badge variant="success" size="md">
-                Disponible
-              </Badge>
-            </div>
-
-            <Button variant="ghost">
-              Más información
-            </Button>
-          </div>
-        </Card>
-
-      </div>
+        <StatCard
+          title="Miembros"
+          value={2}
+          description="En tu hogar"
+          icon={<Users />}
+        />
+      </section>
 
     </section>
   )
