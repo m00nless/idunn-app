@@ -1,0 +1,176 @@
+
+/* ========================================
+   STAT CARD - BASE
+   ======================================== */
+
+.idunn-stat-card {
+  --stat-icon-background: var(--color-disabled-background);
+  --stat-icon-color: var(--color-action-text);
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: var(--space-4);
+
+  min-width: 0;
+  height: 100%;
+}
+
+/* ========================================
+   VARIANTS
+   ======================================== */
+
+.idunn-stat-card--default {
+  --stat-icon-background: var(--color-disabled-background);
+  --stat-icon-color: var(--color-action-text);
+}
+
+.idunn-stat-card--success {
+  --stat-icon-background: var(--color-success-soft);
+  --stat-icon-color: var(--color-action-text);
+}
+
+.idunn-stat-card--warning {
+  --stat-icon-background: var(--color-warning);
+  --stat-icon-color: var(--color-on-warning);
+}
+
+.idunn-stat-card--danger {
+  --stat-icon-background: var(--color-danger-soft);
+  --stat-icon-color: var(--color-danger-hover);
+}
+
+/* ========================================
+   ICON
+   ======================================== */
+
+.idunn-stat-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  color: var(--stat-icon-color);
+  background-color: var(--stat-icon-background);
+
+  border-radius: var(--radius-control);
+}
+
+.idunn-stat-card__icon svg {
+  width: 22px;
+  height: 22px;
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   CONTENT
+   ======================================== */
+
+.idunn-stat-card__content {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+}
+
+/* ========================================
+   VALUE
+   ======================================== */
+
+.idunn-stat-card__value {
+  order: -1;
+
+  margin: 0;
+
+  color: var(--card-text);
+
+  font-size: clamp(
+    var(--font-size-xl),
+    5vw,
+    var(--font-size-2xl)
+  );
+
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   TITLE
+   ======================================== */
+
+.idunn-stat-card__title {
+  margin: 0;
+
+  color: var(--card-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   DESCRIPTION
+   ======================================== */
+
+.idunn-stat-card__description {
+  margin: 0;
+
+  color: var(--card-text-secondary);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   TABLET
+   ======================================== */
+
+@media (min-width: 640px) {
+  .idunn-stat-card {
+    gap: var(--space-5);
+  }
+
+  .idunn-stat-card__title {
+    font-size: var(--font-size-base);
+  }
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .idunn-stat-card__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .idunn-stat-card__icon svg {
+    width: 24px;
+    height: 24px;
+  }
+}

@@ -1,0 +1,333 @@
+
+/* ========================================
+   SHOPPING PAGE - FOREST PREMIUM
+   ======================================== */
+
+.shopping-page {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-6);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   SHOPPING SUMMARY
+   ======================================== */
+
+.shopping-page__summary {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-5);
+
+  min-width: 0;
+}
+
+.shopping-page__summary-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-4);
+}
+
+.shopping-page__summary-content {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   SUMMARY EYEBROW
+   ======================================== */
+
+.shopping-page__summary-eyebrow {
+  display: inline-flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shopping-page__summary-eyebrow svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   SUMMARY TITLE
+   ======================================== */
+
+.shopping-page__summary-title {
+  margin: 0;
+
+  color: var(--color-featured-text);
+
+  font-size: clamp(
+    1.75rem,
+    4vw,
+    2.75rem
+  );
+
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.04em;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+.shopping-page__summary-content p {
+  margin: 0;
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   IDUNN BRAND
+   ======================================== */
+
+.shopping-page__summary-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 68px;
+  height: 68px;
+
+  flex-shrink: 0;
+
+  color: var(--color-leaf);
+  background-color: var(--color-forest);
+
+  border: 1px solid var(--color-dark-border);
+  border-radius: 20px;
+
+  box-shadow:
+    0 5px 0 rgb(14 42 32 / 10%);
+}
+
+.shopping-page__summary-brand svg {
+  width: 58%;
+  height: 58%;
+}
+
+/* ========================================
+   SHOPPING GROUP
+   ======================================== */
+
+.shopping-page__group {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   GROUP HEADER
+   ======================================== */
+
+.shopping-page__group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-3);
+}
+
+.shopping-page__group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-2);
+}
+
+.shopping-page__group-heading svg {
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+}
+
+.shopping-page__group-heading h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-tight);
+}
+
+.shopping-page__group-count {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   PRODUCT LIST
+   ======================================== */
+
+.shopping-page__items {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.shopping-page__items > li {
+  min-width: 0;
+}
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+.shopping-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--space-3);
+
+  min-height: 140px;
+
+  text-align: center;
+}
+
+.shopping-page__empty svg {
+  color: var(--color-action-text);
+}
+
+.shopping-page__empty h3 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.shopping-page__empty p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.shopping-page__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-4);
+
+  padding-bottom: var(--space-4);
+}
+
+.shopping-page__shared {
+  display: inline-flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+}
+
+.shopping-page__shared svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   TABLET
+   ======================================== */
+
+@media (min-width: 640px) {
+  .shopping-page__summary {
+    gap: var(--space-6);
+  }
+
+  .shopping-page__summary-brand {
+    width: 88px;
+    height: 88px;
+
+    border-radius: 24px;
+  }
+
+  .shopping-page__summary-content p {
+    font-size: var(--font-size-base);
+  }
+
+  .shopping-page__group-heading h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  .shopping-page__shared {
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* ========================================
+   DESKTOP
+   ======================================== */
+
+@media (min-width: 1024px) {
+  .shopping-page {
+    gap: var(--space-8);
+  }
+
+  .shopping-page__summary-brand {
+    width: 104px;
+    height: 104px;
+
+    margin-inline-end: var(--space-6);
+
+    border-radius: 28px;
+  }
+
+  .shopping-page__group {
+    gap: var(--space-4);
+  }
+}
