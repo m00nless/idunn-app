@@ -4,6 +4,7 @@ import { useState } from 'react'
 import {
   CircleCheck,
   RefreshCw,
+  SearchX,
   ShoppingBasket,
   ShoppingCart,
   Users,
@@ -15,13 +16,23 @@ import { Button } from '../../../shared/components/Button'
 
 import { ShoppingItem } from '../components/ShoppingItem'
 import { ShoppingSummary } from '../components/ShoppingSummary'
+import { ShoppingFilters } from '../components/ShoppingFilters'
 
 import { shoppingMock } from '../mocks/shopping.mock'
 
 import type {
   ShoppingItemChanges,
   ShoppingItemData,
+  ShoppingFilterValues,
 } from '../types/shopping.types'
+
+import {
+  DEFAULT_SHOPPING_FILTERS,
+  filterShoppingItems,
+  getShoppingCategories,
+  getShoppingCounts,
+  getActiveFilterCount,
+} from '../utils/shopping.utils'
 
 import './ShoppingPage.css'
 
@@ -33,19 +44,50 @@ export function ShoppingPage() {
   const [items, setItems] =
     useState<ShoppingItemData[]>(shoppingMock)
 
-  const pendingItems = items.filter(
+  const [filters, setFilters] =
+    useState<ShoppingFilterValues>({
+      ...DEFAULT_SHOPPING_FILTERS,
+    })
+
+  /* ========================================
+     DERIVED DATA
+     ======================================== */
+
+  const counts = getShoppingCounts(items)
+
+  const categories =
+    getShoppingCategories(items)
+
+  const visibleItems =
+    filterShoppingItems(items, filters)
+
+  const activeFilterCount =
+    getActiveFilterCount(filters)
+
+  const pendingItems = visibleItems.filter(
     (item) => !item.purchased,
   )
 
-  const purchasedItems = items.filter(
+  const purchasedItems = visibleItems.filter(
     (item) => item.purchased,
   )
 
-  const totalCount = items.length
-
-  const pendingCount = pendingItems.length
-
-  const purchasedCount = purchasedItems.length
+  const groups = [
+    {
+      id: 'pending',
+      title: 'Por comprar',
+      icon: ShoppingCart,
+      items: pendingItems,
+      emptyText: 'No tienes productos pendientes.',
+    },
+    {
+      id: 'completed',
+      title: 'Comprados',
+      icon: CircleCheck,
+      items: purchasedItems,
+      emptyText: 'Todavía no hay productos comprados.',
+    },
+  ] as const
 
   /* ========================================
      TOGGLE PURCHASED
@@ -97,7 +139,6 @@ export function ShoppingPage() {
     changes: ShoppingItemChanges,
   ) {
     const name = changes.name.trim()
-
     const unit = changes.unit.trim()
 
     if (
@@ -136,6 +177,16 @@ export function ShoppingPage() {
   }
 
   /* ========================================
+     FILTER ACTIONS
+     ======================================== */
+
+  function clearFilters() {
+    setFilters({
+      ...DEFAULT_SHOPPING_FILTERS,
+    })
+  }
+
+  /* ========================================
      RESET TEMPORARY DEMO
      ======================================== */
 
@@ -145,6 +196,8 @@ export function ShoppingPage() {
         ...item,
       })),
     )
+
+    clearFilters()
   }
 
   /* ========================================
@@ -162,158 +215,175 @@ export function ShoppingPage() {
         description="Cada pequeño gesto cuenta."
       />
 
-      {/* SHOPPING SUMMARY PREMIUM */}
+      {/* SHOPPING SUMMARY */}
 
       <ShoppingSummary
-        totalItems={totalCount}
-        completedItems={purchasedCount}
+        totalItems={counts.total}
+        completedItems={counts.completed}
         homeName="Mi hogar"
       />
 
-      {/* PENDING ITEMS */}
+      {/* SHOPPING FILTERS */}
 
-      <section
-        className="shopping-page__group"
-        aria-labelledby="shopping-pending-title"
-      >
-        <header className="shopping-page__group-header">
+      <ShoppingFilters
+        filters={filters}
+        counts={counts}
+        categories={categories}
+        visibleCount={visibleItems.length}
+        onChange={setFilters}
+      />
 
-          <div className="shopping-page__group-heading">
+      {/* EMPTY SHOPPING LIST */}
 
-            <ShoppingCart
-              size={21}
-              aria-hidden="true"
-            />
+      {counts.total === 0 ? (
 
-            <h2 id="shopping-pending-title">
-              Por comprar
-            </h2>
-
-            <span className="shopping-page__group-count">
-              {pendingCount}
-            </span>
-
-          </div>
-
-        </header>
-
-        {pendingItems.length === 0 ? (
-
-          <Card className="shopping-page__empty">
-
-            {totalCount === 0 ? (
-              <ShoppingBasket
-                size={32}
-                aria-hidden="true"
-              />
-            ) : (
-              <CircleCheck
-                size={32}
-                aria-hidden="true"
-              />
-            )}
-
-            <h3>
-              {totalCount === 0
-                ? 'Tu lista está vacía'
-                : 'Todo en equilibrio'}
-            </h3>
-
-            <p>
-              No tienes productos pendientes.
-            </p>
-
-          </Card>
-
-        ) : (
-
-          <ul className="shopping-page__items">
-
-            {pendingItems.map((item) => (
-              <li key={item.id}>
-
-                <ShoppingItem
-                  item={item}
-                  onToggle={toggleItem}
-                  onQuantityChange={updateQuantity}
-                  onEdit={editItem}
-                  onRemove={removeItem}
-                />
-
-              </li>
-            ))}
-
-          </ul>
-
-        )}
-
-      </section>
-
-      {/* PURCHASED ITEMS */}
-
-      <section
-        className="shopping-page__group"
-        aria-labelledby="shopping-purchased-title"
-      >
-        <header className="shopping-page__group-header">
-
-          <div className="shopping-page__group-heading">
-
-            <CircleCheck
-              size={21}
-              aria-hidden="true"
-            />
-
-            <h2 id="shopping-purchased-title">
-              Comprados
-            </h2>
-
-            <span className="shopping-page__group-count">
-              {purchasedCount}
-            </span>
-
-          </div>
-
-        </header>
-
-        {purchasedItems.length === 0 ? (
-
-          <Card className="shopping-page__empty">
-
+        <Card
+          padding="lg"
+          className="shopping-page__empty"
+        >
+          <div className="shopping-page__empty-icon">
             <ShoppingBasket
-              size={28}
+              size={32}
+              strokeWidth={1.7}
               aria-hidden="true"
             />
+          </div>
 
-            <p>
-              Todavía no hay productos comprados.
-            </p>
+          <h2>Tu lista está vacía</h2>
 
-          </Card>
+          <p>
+            Todavía no tienes artículos en tu
+            lista de la compra.
+          </p>
 
-        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={resetDemo}
+          >
+            Restablecer demostración
+          </Button>
 
-          <ul className="shopping-page__items">
+        </Card>
 
-            {purchasedItems.map((item) => (
-              <li key={item.id}>
+      ) : visibleItems.length === 0 ? (
 
-                <ShoppingItem
-                  item={item}
-                  onToggle={toggleItem}
-                  onQuantityChange={updateQuantity}
-                  onEdit={editItem}
-                  onRemove={removeItem}
-                />
+        /* NO FILTER RESULTS */
 
-              </li>
-            ))}
+        <Card
+          padding="lg"
+          className="shopping-page__empty"
+        >
+          <div className="shopping-page__empty-icon">
+            <SearchX
+              size={32}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+          </div>
 
-          </ul>
+          <h2>No encontramos artículos</h2>
 
-        )}
+          <p>
+            Prueba con otro nombre o cambia
+            los filtros para encontrar lo que
+            necesitas.
+          </p>
 
-      </section>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={clearFilters}
+          >
+            Limpiar filtros
+          </Button>
+
+        </Card>
+
+      ) : (
+
+        /* SHOPPING GROUPS */
+
+        groups.map((group) => {
+          const GroupIcon = group.icon
+
+          const headingId =
+            `shopping-group-${group.id}`
+
+          if (
+            activeFilterCount > 0 &&
+            group.items.length === 0
+          ) {
+            return null
+          }
+
+          return (
+            <section
+              key={group.id}
+              className="shopping-page__group"
+              aria-labelledby={headingId}
+            >
+
+              <header className="shopping-page__group-header">
+                <div className="shopping-page__group-heading">
+
+                  <GroupIcon
+                    size={21}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+
+                  <h2 id={headingId}>
+                    {group.title}
+                  </h2>
+
+                  <span className="shopping-page__group-count">
+                    {group.items.length}
+                  </span>
+
+                </div>
+              </header>
+
+              {group.items.length === 0 ? (
+
+                <Card className="shopping-page__empty">
+
+                  <GroupIcon
+                    size={28}
+                    aria-hidden="true"
+                  />
+
+                  <p>{group.emptyText}</p>
+
+                </Card>
+
+              ) : (
+
+                <ul className="shopping-page__items">
+
+                  {group.items.map((item) => (
+                    <li key={item.id}>
+
+                      <ShoppingItem
+                        item={item}
+                        onToggle={toggleItem}
+                        onQuantityChange={updateQuantity}
+                        onEdit={editItem}
+                        onRemove={removeItem}
+                      />
+
+                    </li>
+                  ))}
+
+                </ul>
+
+              )}
+
+            </section>
+          )
+        })
+
+      )}
 
       {/* DEMO FOOTER */}
 
