@@ -2,107 +2,168 @@
 import { useState } from 'react'
 
 import {
-  Apple,
-  Egg,
-  Milk,
+  CircleCheck,
+  RefreshCw,
   ShoppingBasket,
-  Wheat,
+  ShoppingCart,
+  Sprout,
+  Users,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
-import { Checkbox } from '../../../shared/components/Checkbox'
 import { Button } from '../../../shared/components/Button'
 import { ProgressBar } from '../../../shared/components/ProgressBar'
+
+import { ShoppingItem } from '../components/ShoppingItem'
+
+import { shoppingMock } from '../mocks/shopping.mock'
+
+import type {
+  ShoppingItemChanges,
+  ShoppingItemData,
+} from '../types/shopping.types'
 
 import './ShoppingPage.css'
 
 /* ========================================
-   TEMPORARY DEMO DATA
-   ======================================== */
-
-const demoProducts = [
-  {
-    id: 'demo-1',
-    name: 'Leche entera',
-    quantity: '3 litros',
-    icon: Milk,
-    checked: false,
-  },
-  {
-    id: 'demo-2',
-    name: 'Huevos',
-    quantity: '12 unidades',
-    icon: Egg,
-    checked: false,
-  },
-  {
-    id: 'demo-3',
-    name: 'Arroz',
-    quantity: '2 paquetes',
-    icon: Wheat,
-    checked: true,
-  },
-  {
-    id: 'demo-4',
-    name: 'Manzanas',
-    quantity: '6 unidades',
-    icon: Apple,
-    checked: false,
-  },
-]
-
-/* ========================================
-   SHOPPING PAGE - PROGRESS BAR DEMO
+   SHOPPING PAGE
    ======================================== */
 
 export function ShoppingPage() {
-  const [products, setProducts] =
-    useState(demoProducts)
+  const [items, setItems] =
+    useState<ShoppingItemData[]>(shoppingMock)
 
-  const totalCount = products.length
+  const pendingItems = items.filter(
+    (item) => !item.purchased,
+  )
 
-  const completedCount = products.filter(
-    (product) => product.checked,
-  ).length
+  const purchasedItems = items.filter(
+    (item) => item.purchased,
+  )
 
-  const pendingCount =
-    totalCount - completedCount
+  const totalCount = items.length
 
-  const allChecked =
-    totalCount > 0 &&
-    completedCount === totalCount
+  const pendingCount = pendingItems.length
 
-  const someChecked =
-    completedCount > 0 && !allChecked
+  const purchasedCount = purchasedItems.length
 
-  function toggleProduct(
-    productId: string,
-    checked: boolean,
+  const isCompleted =
+    totalCount > 0 && pendingCount === 0
+
+  const summaryTitle =
+    totalCount === 0
+      ? 'Tu lista está vacía'
+      : isCompleted
+        ? 'Todo listo'
+        : `${pendingCount} ${
+            pendingCount === 1
+              ? 'pendiente'
+              : 'pendientes'
+          }`
+
+  /* ========================================
+     TOGGLE PURCHASED
+     ======================================== */
+
+  function toggleItem(
+    id: string,
+    purchased: boolean,
   ) {
-    setProducts((currentProducts) =>
-      currentProducts.map((product) =>
-        product.id === productId
-          ? { ...product, checked }
-          : product,
+    setItems((currentItems) =>
+      currentItems.map((item) =>
+        item.id === id
+          ? { ...item, purchased }
+          : item,
       ),
     )
   }
 
-  function toggleAllProducts(
-    checked: boolean,
+  /* ========================================
+     UPDATE QUANTITY
+     ======================================== */
+
+  function updateQuantity(
+    id: string,
+    quantity: number,
   ) {
-    setProducts((currentProducts) =>
-      currentProducts.map((product) => ({
-        ...product,
-        checked,
+    if (
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1
+    ) {
+      return
+    }
+
+    setItems((currentItems) =>
+      currentItems.map((item) =>
+        item.id === id && !item.purchased
+          ? { ...item, quantity }
+          : item,
+      ),
+    )
+  }
+
+  /* ========================================
+     EDIT ITEM
+     ======================================== */
+
+  function editItem(
+    id: string,
+    changes: ShoppingItemChanges,
+  ) {
+    const name = changes.name.trim()
+    const unit = changes.unit.trim()
+
+    if (
+      !name ||
+      !unit ||
+      !Number.isSafeInteger(changes.quantity) ||
+      changes.quantity < 1
+    ) {
+      return
+    }
+
+    setItems((currentItems) =>
+      currentItems.map((item) =>
+        item.id === id && !item.purchased
+          ? {
+              ...item,
+              name,
+              unit,
+              quantity: changes.quantity,
+            }
+          : item,
+      ),
+    )
+  }
+
+  /* ========================================
+     REMOVE ITEM
+     ======================================== */
+
+  function removeItem(id: string) {
+    setItems((currentItems) =>
+      currentItems.filter(
+        (item) => item.id !== id,
+      ),
+    )
+  }
+
+  /* ========================================
+     RESET TEMPORARY DEMO
+     ======================================== */
+
+  function resetDemo() {
+    setItems(
+      shoppingMock.map((item) => ({
+        ...item,
       })),
     )
   }
 
-  function resetDemo() {
-    setProducts(demoProducts)
-  }
+  /* ========================================
+     PAGE CONTENT
+     ======================================== */
 
   return (
     <section className="shopping-page">
@@ -110,181 +171,228 @@ export function ShoppingPage() {
       <PageHeader
         eyebrow="Organiza tus compras"
         title="Lista de la compra"
-        description="Todo lo que necesita tu hogar."
+        description="Cada pequeño gesto cuenta."
       />
 
-      {/* SHOPPING DEMO */}
+      {/* TEMPORARY SHOPPING SUMMARY */}
 
       <Card
+        variant="featured"
         padding="lg"
-        className="shopping-page__demo"
+        className="shopping-page__summary"
       >
-        <div className="shopping-page__demo-heading">
-          <h2>Mi próxima compra</h2>
+        <div className="shopping-page__summary-header">
 
-          <p>
-            Prueba de los componentes Checkbox
-            y ProgressBar de Idunn.
-          </p>
+          <div className="shopping-page__summary-content">
+
+            <div className="shopping-page__summary-eyebrow">
+              <ShoppingBasket
+                size={17}
+                aria-hidden="true"
+              />
+
+              <span>
+                Progreso de la compra
+              </span>
+            </div>
+
+            <h2
+              className="shopping-page__summary-title"
+              aria-live="polite"
+            >
+              {summaryTitle}
+            </h2>
+
+            <p>
+              Una compra organizada,
+              un hogar en equilibrio.
+            </p>
+
+          </div>
+
+          <div
+            className="shopping-page__summary-brand"
+            aria-hidden="true"
+          >
+            <Sprout
+              size={44}
+              strokeWidth={1.7}
+            />
+          </div>
+
         </div>
 
-        {/* FEATURED SHOPPING SUMMARY */}
+        <ProgressBar
+          value={purchasedCount}
+          max={totalCount}
+          label="Progreso de la compra"
+          description={`${purchasedCount} de ${totalCount} productos comprados`}
+          valueText={`${purchasedCount} de ${totalCount} productos comprados`}
+          variant="featured"
+          showValue
+        />
 
-        <div className="shopping-page__demo-summary">
+      </Card>
 
-          <div className="shopping-page__summary-heading">
-            <ShoppingBasket
-              size={28}
-              strokeWidth={1.8}
+      {/* PENDING ITEMS */}
+
+      <section
+        className="shopping-page__group"
+        aria-labelledby="shopping-pending-title"
+      >
+        <header className="shopping-page__group-header">
+          <div className="shopping-page__group-heading">
+
+            <ShoppingCart
+              size={21}
               aria-hidden="true"
             />
 
-            <h3 aria-live="polite">
+            <h2 id="shopping-pending-title">
+              Por comprar
+            </h2>
+
+            <span className="shopping-page__group-count">
+              {pendingCount}
+            </span>
+
+          </div>
+        </header>
+
+        {pendingItems.length === 0 ? (
+
+          <Card className="shopping-page__empty">
+
+            <CircleCheck
+              size={32}
+              aria-hidden="true"
+            />
+
+            <h3>
               {totalCount === 0
                 ? 'Tu lista está vacía'
-                : allChecked
-                  ? 'Compra completada'
-                  : `${pendingCount} ${
-                      pendingCount === 1
-                        ? 'pendiente'
-                        : 'pendientes'
-                    }`}
+                : 'Todo en equilibrio'}
             </h3>
+
+            <p>
+              No tienes productos pendientes.
+            </p>
+
+          </Card>
+
+        ) : (
+
+          <ul className="shopping-page__items">
+
+            {pendingItems.map((item) => (
+              <li key={item.id}>
+
+                <ShoppingItem
+                  item={item}
+                  onToggle={toggleItem}
+                  onQuantityChange={updateQuantity}
+                  onEdit={editItem}
+                  onRemove={removeItem}
+                />
+
+              </li>
+            ))}
+
+          </ul>
+
+        )}
+
+      </section>
+
+      {/* PURCHASED ITEMS */}
+
+      <section
+        className="shopping-page__group"
+        aria-labelledby="shopping-purchased-title"
+      >
+        <header className="shopping-page__group-header">
+
+          <div className="shopping-page__group-heading">
+
+            <CircleCheck
+              size={21}
+              aria-hidden="true"
+            />
+
+            <h2 id="shopping-purchased-title">
+              Comprados
+            </h2>
+
+            <span className="shopping-page__group-count">
+              {purchasedCount}
+            </span>
+
           </div>
 
-          <ProgressBar
-            value={completedCount}
-            max={totalCount}
-            label="Progreso de la compra"
-            description={`${completedCount} de ${totalCount} productos comprados`}
-            valueText={`${completedCount} de ${totalCount} productos comprados`}
-            variant="featured"
-            showValue
-          />
+        </header>
 
-        </div>
+        {purchasedItems.length === 0 ? (
 
-        {/* SELECT ALL */}
+          <Card className="shopping-page__empty">
+            <ShoppingBasket
+              size={28}
+              aria-hidden="true"
+            />
 
-        <div className="shopping-page__select-all">
-          <Checkbox
-            label="Seleccionar todos"
-            description="Marcar o desmarcar todos los productos."
-            checked={allChecked}
-            indeterminate={someChecked}
-            disabled={totalCount === 0}
-            onChange={(event) =>
-              toggleAllProducts(
-                event.target.checked,
-              )
-            }
-          />
-        </div>
+            <p>
+              Todavía no hay productos comprados.
+            </p>
+          </Card>
 
-        {/* PRODUCTS */}
+        ) : (
 
-        <ul className="shopping-page__demo-products">
-          {products.map((product) => {
-            const ProductIcon = product.icon
+          <ul className="shopping-page__items">
 
-            return (
-              <li
-                key={product.id}
-                className="shopping-page__demo-product"
-              >
-                <div
-                  className="shopping-page__product-icon"
-                  aria-hidden="true"
-                >
-                  <ProductIcon size={24} />
-                </div>
+            {purchasedItems.map((item) => (
+              <li key={item.id}>
 
-                <Checkbox
-                  label={product.name}
-                  description={product.quantity}
-                  checked={product.checked}
-                  strikeThrough
-                  onChange={(event) =>
-                    toggleProduct(
-                      product.id,
-                      event.target.checked,
-                    )
-                  }
+                <ShoppingItem
+                  item={item}
+                  onToggle={toggleItem}
+                  onQuantityChange={updateQuantity}
+                  onEdit={editItem}
+                  onRemove={removeItem}
                 />
+
               </li>
-            )
-          })}
-        </ul>
+            ))}
+
+          </ul>
+
+        )}
+
+      </section>
+
+      {/* DEMO FOOTER */}
+
+      <footer className="shopping-page__footer">
+
+        <div className="shopping-page__shared">
+          <Users
+            size={18}
+            aria-hidden="true"
+          />
+
+          <span>
+            Lista de tu hogar · Modo demostración
+          </span>
+        </div>
 
         <Button
+          type="button"
           variant="secondary"
+          leftIcon={<RefreshCw size={17} />}
           onClick={resetDemo}
-          fullWidth
         >
           Restablecer demostración
         </Button>
 
-      </Card>
-
-      {/* PROGRESS BAR VARIANTS */}
-
-      <Card
-        padding="lg"
-        className="shopping-page__demo"
-      >
-        <div className="shopping-page__demo-heading">
-          <h2>Variantes de progreso</h2>
-
-          <p>
-            Estados y tamaños del sistema visual
-            de Idunn.
-          </p>
-        </div>
-
-        <ProgressBar
-          value={65}
-          label="Progreso general"
-          variant="primary"
-          showValue
-        />
-
-        <ProgressBar
-          value={100}
-          label="Compra completada"
-          variant="success"
-          showValue
-        />
-
-        <ProgressBar
-          value={35}
-          label="Stock bajo"
-          variant="warning"
-          size="sm"
-          showValue
-        />
-
-        <ProgressBar
-          value={10}
-          label="Stock crítico"
-          variant="danger"
-          size="sm"
-          showValue
-        />
-
-        <ProgressBar
-          value={0}
-          label="Sin progreso"
-          showValue
-        />
-
-        <ProgressBar
-          value={75}
-          label="Progreso destacado"
-          size="lg"
-          showValue
-        />
-
-      </Card>
+      </footer>
 
     </section>
   )
