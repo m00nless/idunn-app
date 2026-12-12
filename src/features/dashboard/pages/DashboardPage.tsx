@@ -1,19 +1,34 @@
 
 import {
-  Package,
   AlertTriangle,
   CircleCheck,
+  Package,
   Users,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { StatCard } from '../../../shared/components/StatCard'
 
+import { ShoppingOverview } from '../components/ShoppingOverview'
+
 import './DashboardPage.css'
+
+const dashboardDemo = {
+  inventoryProducts: 48,
+  lowStockProducts: 3,
+  homeMembers: 2,
+
+  shopping: {
+    totalItems: 12,
+    completedItems: 4,
+  },
+}
 
 export function DashboardPage() {
   return (
     <section className="dashboard-page">
+
+      {/* PAGE HEADER */}
 
       <PageHeader
         eyebrow="Bienvenido a casa"
@@ -21,20 +36,33 @@ export function DashboardPage() {
         description="Todo lo que necesitas, en un solo lugar."
       />
 
+      {/* SHOPPING OVERVIEW */}
+
+      <ShoppingOverview
+        totalItems={
+          dashboardDemo.shopping.totalItems
+        }
+        completedItems={
+          dashboardDemo.shopping.completedItems
+        }
+      />
+
+      {/* HOME STATISTICS */}
+
       <section
         className="dashboard-page__stats"
         aria-label="Resumen del hogar"
       >
         <StatCard
           title="En despensa"
-          value={48}
+          value={dashboardDemo.inventoryProducts}
           description="Productos registrados"
           icon={<Package />}
         />
 
         <StatCard
           title="Stock bajo"
-          value={3}
+          value={dashboardDemo.lowStockProducts}
           description="Necesitan reposición"
           icon={<AlertTriangle />}
           variant="warning"
@@ -42,7 +70,7 @@ export function DashboardPage() {
 
         <StatCard
           title="Comprados"
-          value={4}
+          value={dashboardDemo.shopping.completedItems}
           description="En la lista actual"
           icon={<CircleCheck />}
           variant="success"
@@ -50,7 +78,7 @@ export function DashboardPage() {
 
         <StatCard
           title="Miembros"
-          value={2}
+          value={dashboardDemo.homeMembers}
           description="En tu hogar"
           icon={<Users />}
         />
