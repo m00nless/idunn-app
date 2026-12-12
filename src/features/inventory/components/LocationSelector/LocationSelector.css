@@ -1,0 +1,678 @@
+
+/* ========================================
+   IDUNN - LOCATION SELECTOR
+   FOREST PREMIUM SPACES
+   ======================================== */
+
+.location-selector {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  width: 100%;
+  min-width: 0;
+
+  container-name: location-selector;
+  container-type: inline-size;
+}
+
+/* ========================================
+   SECTION HEADER
+   ======================================== */
+
+.location-selector__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   SECTION HEADING
+   ======================================== */
+
+.location-selector__heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.location-selector__heading h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-tight);
+
+  overflow-wrap: anywhere;
+}
+
+.location-selector__heading p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   HEADER BRAND
+   ======================================== */
+
+.location-selector__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+/* ========================================
+   LOCATION GRID
+
+   Mobile first.
+   ======================================== */
+
+.location-selector__grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  grid-auto-rows: 1fr;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   LOCATION OPTION
+   ======================================== */
+
+.location-selector__option {
+  --location-text:
+    var(--color-text);
+
+  --location-text-secondary:
+    var(--color-text-secondary);
+
+  --location-icon:
+    var(--color-action-text);
+
+  --location-icon-background:
+    var(--color-surface-raised);
+
+  --location-divider:
+    var(--color-border);
+
+  --location-success:
+    var(--color-success);
+
+  --location-warning:
+    var(--color-warning);
+
+  --location-danger:
+    var(--color-danger-hover);
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  gap: var(--space-3);
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+
+  padding: var(--space-3);
+
+  color: var(--location-text);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  font-family: var(--font-sans);
+
+  text-align: start;
+
+  cursor: pointer;
+  touch-action: manipulation;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* ========================================
+   NATURAL LIGHT STATUS CONTRAST
+   ======================================== */
+
+:root[data-theme="light"]
+.location-selector__option {
+  --location-warning: #795615;
+
+  --location-danger:
+    var(--color-danger);
+}
+
+/* ========================================
+   SELECTED LOCATION
+   ======================================== */
+
+.location-selector__option--selected {
+  --location-text:
+    var(--color-on-primary);
+
+  --location-text-secondary:
+    var(--color-on-primary);
+
+  --location-icon:
+    var(--color-leaf);
+
+  --location-icon-background:
+    var(--color-forest);
+
+  --location-divider:
+    rgb(14 42 32 / 22%);
+
+  --location-success:
+    var(--color-on-primary);
+
+  --location-warning:
+    var(--color-on-primary);
+
+  --location-danger:
+    var(--color-on-primary);
+
+  color: var(--location-text);
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+
+  box-shadow: var(--shadow-sm);
+}
+
+:root[data-theme="light"]
+.location-selector__option--selected {
+  --location-warning:
+    var(--color-on-primary);
+
+  --location-danger:
+    var(--color-on-primary);
+
+  --location-divider:
+    rgb(255 255 255 / 28%);
+}
+
+/* ========================================
+   OPTION TOP
+   ======================================== */
+
+.location-selector__option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   LOCATION ICON
+   ======================================== */
+
+.location-selector__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  color: var(--location-icon);
+
+  background-color:
+    var(--location-icon-background);
+
+  border-radius: 11px;
+}
+
+.location-selector__icon svg {
+  width: 23px;
+  height: 23px;
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   SELECTION INDICATOR
+   ======================================== */
+
+.location-selector__selection-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 22px;
+  height: 22px;
+
+  flex-shrink: 0;
+
+  color: var(--location-text);
+}
+
+.location-selector__selection-indicator svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   LOCATION INFORMATION
+   ======================================== */
+
+.location-selector__information {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+/* ========================================
+   LOCATION NAME
+   ======================================== */
+
+.location-selector__name {
+  color: var(--location-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   PRODUCT COUNT
+   ======================================== */
+
+.location-selector__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.location-selector__count strong {
+  max-width: 100%;
+
+  color: var(--location-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: -0.025em;
+
+  overflow-wrap: anywhere;
+}
+
+.location-selector__count > span {
+  min-width: 0;
+
+  color: var(--location-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   STOCK STATUSES
+   ======================================== */
+
+.location-selector__statuses {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  margin-top: auto;
+  padding-top: var(--space-2);
+
+  border-top: 1px solid
+    var(--location-divider);
+}
+
+/* ========================================
+   STOCK STATUS ROW
+   ======================================== */
+
+.location-selector__status {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+}
+
+.location-selector__status svg {
+  flex-shrink: 0;
+
+  margin-top: 1px;
+}
+
+.location-selector__status > span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   STATUS VARIANTS
+   ======================================== */
+
+.location-selector__status--neutral {
+  color: var(--location-text-secondary);
+}
+
+.location-selector__status--success {
+  color: var(--location-success);
+}
+
+.location-selector__status--warning {
+  color: var(--location-warning);
+}
+
+.location-selector__status--danger {
+  color: var(--location-danger);
+}
+
+/* ========================================
+   EMPTY LOCATION
+
+   Empty spaces remain selectable.
+   ======================================== */
+
+.location-selector__option--empty:not(
+  .location-selector__option--selected
+) .location-selector__icon {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.location-selector__footer {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+.location-selector__footer svg {
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+}
+
+.location-selector__footer > span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.location-selector__footer strong {
+  color: var(--color-text);
+
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+   ======================================== */
+
+.location-selector__option:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ========================================
+   HOVER STATES
+   ======================================== */
+
+@media (hover: hover) {
+  .location-selector__option:not(
+    :disabled
+  ):not(
+    .location-selector__option--selected
+  ):hover {
+    background-color: var(--color-surface-hover);
+
+    border-color: var(--color-primary);
+  }
+
+  .location-selector__option--selected:not(
+    :disabled
+  ):hover {
+    background-color: var(--color-primary-hover);
+
+    border-color: var(--color-primary-hover);
+  }
+}
+
+/* ========================================
+   DISABLED STATE
+   ======================================== */
+
+.location-selector__option:disabled {
+  opacity: 0.65;
+
+  cursor: not-allowed;
+
+  box-shadow: none;
+}
+
+/* ========================================
+   NARROW CONTAINER
+   ======================================== */
+
+@container location-selector (max-width: 339px) {
+  .location-selector__grid {
+    gap: var(--space-2);
+  }
+
+  .location-selector__option {
+    gap: var(--space-2);
+
+    padding: var(--space-3);
+  }
+
+  .location-selector__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .location-selector__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .location-selector__count strong {
+    font-size: var(--font-size-lg);
+  }
+}
+
+/* ========================================
+   EXTRA NARROW CONTAINER
+   ======================================== */
+
+@container location-selector (max-width: 240px) {
+  .location-selector__grid {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+}
+
+/* ========================================
+   TABLET CONTAINER
+   ======================================== */
+
+@container location-selector (min-width: 560px) {
+  .location-selector__grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    gap: var(--space-4);
+  }
+
+  .location-selector__option {
+    padding: var(--space-4);
+  }
+
+  .location-selector__icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .location-selector__name {
+    font-size: var(--font-size-base);
+  }
+
+  .location-selector__count strong {
+    font-size: var(--font-size-2xl);
+  }
+}
+
+/* ========================================
+   LARGE CONTAINER
+   ======================================== */
+
+@container location-selector (min-width: 1020px) {
+  .location-selector__grid {
+    grid-template-columns:
+      repeat(6, minmax(0, 1fr));
+
+    gap: var(--space-3);
+  }
+
+  .location-selector__option {
+    padding: var(--space-3);
+  }
+
+  .location-selector__name {
+    font-size: var(--font-size-sm);
+  }
+
+  .location-selector__count strong {
+    font-size: var(--font-size-xl);
+  }
+}
+
+/* ========================================
+   EXTRA LARGE CONTAINER
+   ======================================== */
+
+@container location-selector (min-width: 1320px) {
+  .location-selector__grid {
+    gap: var(--space-4);
+  }
+
+  .location-selector__option {
+    padding: var(--space-4);
+  }
+
+  .location-selector__name {
+    font-size: var(--font-size-base);
+  }
+
+  .location-selector__count strong {
+    font-size: var(--font-size-2xl);
+  }
+}
+
+/* ========================================
+   FORCED COLORS ACCESSIBILITY
+   ======================================== */
+
+@media (forced-colors: active) {
+  .location-selector__option {
+    border-color: ButtonText;
+  }
+
+  .location-selector__option--selected {
+    border-color: Highlight;
+
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .location-selector__option:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .location-selector__option {
+    transition: none;
+  }
+}

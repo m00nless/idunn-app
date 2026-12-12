@@ -15,6 +15,40 @@
 }
 
 /* ========================================
+   INVENTORY RESULTS
+   ======================================== */
+
+.inventory-page__results {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.inventory-page__results h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-tight);
+}
+
+.inventory-page__results-count {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
    DESKTOP SPACING
    ======================================== */
 
