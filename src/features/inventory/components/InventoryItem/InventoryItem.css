@@ -1,0 +1,931 @@
+
+/* ========================================
+   IDUNN - INVENTORY ITEM
+   FOREST PREMIUM
+   ======================================== */
+
+.inventory-item {
+  --inventory-item-accent:
+    var(--color-success);
+
+  --inventory-item-icon-background:
+    var(--color-success-soft);
+
+  position: relative;
+
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+
+  container-name: inventory-item;
+  container-type: inline-size;
+}
+
+/* ========================================
+   STOCK VARIANTS
+   ======================================== */
+
+.inventory-item--sufficient {
+  --inventory-item-accent:
+    var(--color-success);
+
+  --inventory-item-icon-background:
+    var(--color-success-soft);
+}
+
+.inventory-item--low {
+  --inventory-item-accent:
+    var(--color-warning);
+
+  --inventory-item-icon-background:
+    var(--color-warning-soft);
+}
+
+.inventory-item--empty {
+  --inventory-item-accent:
+    var(--color-danger-hover);
+
+  --inventory-item-icon-background:
+    var(--color-danger-soft);
+}
+
+/* ========================================
+   NATURAL LIGHT CONTRAST
+   ======================================== */
+
+:root[data-theme="light"]
+.inventory-item--low {
+  --inventory-item-accent: #795615;
+}
+
+:root[data-theme="light"]
+.inventory-item--empty {
+  --inventory-item-accent:
+    var(--color-danger);
+}
+
+/* ========================================
+   CARD
+   ======================================== */
+
+.inventory-item__card {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+/* ========================================
+   STATUS ACCENT
+   ======================================== */
+
+.inventory-item__card::before {
+  position: absolute;
+
+  inset-block: 0;
+  inset-inline-start: 0;
+
+  width: 3px;
+
+  background-color:
+    var(--inventory-item-accent);
+
+  border-radius:
+    var(--radius-card)
+    0
+    0
+    var(--radius-card);
+
+  content: '';
+
+  pointer-events: none;
+}
+
+/* ========================================
+   PRODUCT HEADER
+   ======================================== */
+
+.inventory-item__header {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   PRODUCT ICON
+   ======================================== */
+
+.inventory-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+
+  flex-shrink: 0;
+
+  color:
+    var(--inventory-item-accent);
+
+  background-color:
+    var(--inventory-item-icon-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius: 12px;
+}
+
+.inventory-item__icon svg {
+  width: 26px;
+  height: 26px;
+
+  flex-shrink: 0;
+}
+
+/* ========================================
+   PRODUCT IDENTITY
+   ======================================== */
+
+.inventory-item__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.inventory-item__identity h3 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.35;
+
+  letter-spacing: -0.015em;
+
+  overflow-wrap: anywhere;
+}
+
+.inventory-item__identity p {
+  margin: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   OPTIONS BUTTON
+   ======================================== */
+
+.inventory-item__options-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  padding: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  background-color: transparent;
+
+  border: 1px solid transparent;
+  border-radius:
+    var(--radius-control);
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.inventory-item__options-button[
+  aria-expanded="true"
+] {
+  color:
+    var(--color-action-text);
+
+  background-color:
+    var(--color-success-soft);
+
+  border-color:
+    var(--color-border);
+}
+
+/* ========================================
+   STOCK STATUSES
+   ======================================== */
+
+.inventory-item__statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   STOCK VALUES
+   ======================================== */
+
+.inventory-item__stock-values {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, auto);
+
+  align-items: end;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+}
+
+/* ========================================
+   CURRENT STOCK
+   ======================================== */
+
+.inventory-item__current-stock {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.inventory-item__current-stock dt,
+.inventory-item__minimum-stock dt {
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+}
+
+.inventory-item__current-stock dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  margin: 0;
+}
+
+/* ========================================
+   STOCK NUMBER
+   ======================================== */
+
+.inventory-item__stock-number {
+  max-width: 100%;
+
+  color: var(--color-text);
+
+  font-size: clamp(
+    1.75rem,
+    4vw,
+    2.25rem
+  );
+
+  font-weight: var(--font-weight-bold);
+
+  line-height:
+    var(--line-height-tight);
+
+  letter-spacing: -0.035em;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   STOCK UNIT
+   ======================================== */
+
+.inventory-item__stock-unit {
+  min-width: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height:
+    var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   MINIMUM STOCK
+   ======================================== */
+
+.inventory-item__minimum-stock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  text-align: end;
+}
+
+.inventory-item__minimum-stock dd {
+  max-width: 100%;
+
+  margin: 0;
+
+  color:
+    var(--color-text);
+
+  font-size: var(--font-size-base);
+
+  font-weight:
+    var(--font-weight-semibold);
+
+  font-variant-numeric: tabular-nums;
+
+  line-height:
+    var(--line-height-tight);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   STOCK PROGRESS
+   ======================================== */
+
+.inventory-item__stock-progress {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.inventory-item__stock-progress p {
+  margin: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   NO MINIMUM STOCK
+   ======================================== */
+
+.inventory-item__no-minimum {
+  width: 100%;
+  height: 6px;
+
+  background-color:
+    var(--color-border);
+
+  border-radius: var(--radius-full);
+}
+
+/* ========================================
+   QUICK STOCK CONTROLS
+   ======================================== */
+
+.inventory-item__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+
+  margin-top: auto;
+  padding-top: var(--space-3);
+
+  border-top: 1px solid
+    var(--color-border);
+}
+
+/* ========================================
+   CONTROLS INFORMATION
+   ======================================== */
+
+.inventory-item__controls-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.inventory-item__controls-label {
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+}
+
+.inventory-item__controls-description {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  line-height:
+    var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   QUICK STEPPER
+   ======================================== */
+
+.inventory-item__stepper {
+  display: grid;
+
+  grid-template-columns:
+    44px 44px;
+
+  align-items: center;
+
+  flex-shrink: 0;
+
+  min-height: 46px;
+
+  color: var(--color-text);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border-strong);
+
+  border-radius:
+    var(--radius-control);
+}
+
+/* ========================================
+   STEPPER BUTTONS
+   ======================================== */
+
+.inventory-item__stepper-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  min-height: 44px;
+
+  padding: 0;
+
+  color:
+    var(--color-action-text);
+
+  background-color: transparent;
+
+  border: none;
+
+  border-radius: 6px;
+
+  cursor: pointer;
+
+  touch-action: manipulation;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.inventory-item__stepper-button svg {
+  flex-shrink: 0;
+}
+
+.inventory-item__stepper-button
++ .inventory-item__stepper-button {
+  border-inline-start:
+    1px solid var(--color-border);
+}
+
+/* ========================================
+   CONTEXTUAL OPTIONS
+   ======================================== */
+
+.inventory-item__options {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  padding: var(--space-2);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius:
+    var(--radius-control);
+}
+
+/* ========================================
+   CONTEXTUAL ACTIONS
+   ======================================== */
+
+.inventory-item__menu-action {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+
+  padding: var(--space-3);
+
+  color: var(--color-text);
+
+  background-color: transparent;
+
+  border: 1px solid transparent;
+  border-radius:
+    var(--radius-control);
+
+  font-family: var(--font-sans);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  line-height:
+    var(--line-height-normal);
+
+  text-align: start;
+
+  cursor: pointer;
+}
+
+.inventory-item__menu-action svg {
+  flex-shrink: 0;
+
+  color:
+    var(--color-action-text);
+}
+
+.inventory-item__menu-action span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ARCHIVED PRODUCT
+   ======================================== */
+
+.inventory-item--archived {
+  --inventory-item-accent:
+    var(--color-border-strong);
+
+  --inventory-item-icon-background:
+    var(--color-disabled-background);
+}
+
+.inventory-item--archived
+.inventory-item__icon {
+  color:
+    var(--color-text-secondary);
+}
+
+.inventory-item__archived-notice {
+  margin: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+}
+
+/* ========================================
+   DISABLED CONTROLS
+   ======================================== */
+
+.inventory-item__stepper-button:disabled,
+.inventory-item__options-button:disabled,
+.inventory-item__menu-action:disabled {
+  color:
+    var(--color-disabled-text);
+
+  opacity: 0.45;
+
+  cursor: not-allowed;
+}
+
+.inventory-item__menu-action:disabled svg {
+  color: inherit;
+}
+
+/* ========================================
+   FOCUS ACCESSIBILITY
+   ======================================== */
+
+.inventory-item__options-button:focus-visible,
+.inventory-item__stepper-button:focus-visible,
+.inventory-item__menu-action:focus-visible {
+  outline: 3px solid
+    var(--color-focus);
+
+  outline-offset: -3px;
+}
+
+/* ========================================
+   HOVER STATES
+   ======================================== */
+
+@media (hover: hover) {
+  .inventory-item:not(
+    .inventory-item--disabled
+  ) .inventory-item__card:hover {
+    border-color:
+      var(--color-border-strong);
+  }
+
+  .inventory-item__options-button:not(
+    :disabled
+  ):hover {
+    color:
+      var(--color-action-text);
+
+    background-color:
+      var(--color-surface-hover);
+  }
+
+  .inventory-item__stepper-button:not(
+    :disabled
+  ):hover {
+    color:
+      var(--color-on-primary);
+
+    background-color:
+      var(--color-primary);
+  }
+
+  .inventory-item__menu-action:not(
+    :disabled
+  ):hover {
+    background-color:
+      var(--color-surface-hover);
+
+    border-color:
+      var(--color-border);
+  }
+}
+
+/* ========================================
+   ACTIVE STATE
+   ======================================== */
+
+.inventory-item__stepper-button:not(
+  :disabled
+):active {
+  color:
+    var(--color-on-primary);
+
+  background-color:
+    var(--color-primary);
+}
+
+/* ========================================
+   NARROW CARDS
+   ======================================== */
+
+@container inventory-item (max-width: 320px) {
+  .inventory-item__card {
+    gap: var(--space-3);
+  }
+
+  .inventory-item__header {
+    gap: var(--space-2);
+  }
+
+  .inventory-item__icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .inventory-item__icon svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .inventory-item__stock-number {
+    font-size: 1.75rem;
+  }
+
+  .inventory-item__minimum-stock dd {
+    font-size: var(--font-size-sm);
+  }
+
+  .inventory-item__stock-values {
+    gap: var(--space-2);
+  }
+}
+
+/* ========================================
+   EXTRA NARROW CARDS
+   ======================================== */
+
+@container inventory-item (max-width: 240px) {
+  .inventory-item__header {
+    align-items: flex-start;
+  }
+
+  .inventory-item__icon {
+    width: 34px;
+    height: 34px;
+
+    border-radius: 9px;
+  }
+
+  .inventory-item__icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .inventory-item__stock-values {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .inventory-item__minimum-stock {
+    align-items: flex-start;
+
+    text-align: start;
+  }
+
+  .inventory-item__controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inventory-item__stepper {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .inventory-item__stepper-button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   MEDIUM CARDS
+   ======================================== */
+
+@container inventory-item (min-width: 420px) {
+  .inventory-item__card {
+    gap: var(--space-5);
+  }
+
+  .inventory-item__icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .inventory-item__icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .inventory-item__identity h3 {
+    font-size: var(--font-size-lg);
+  }
+
+  .inventory-item__identity p {
+    font-size: var(--font-size-sm);
+  }
+
+  .inventory-item__stock-number {
+    font-size: 2.25rem;
+  }
+}
+
+/* ========================================
+   LARGE CARDS
+   ======================================== */
+
+@container inventory-item (min-width: 600px) {
+  .inventory-item__stock-values {
+    gap: var(--space-5);
+  }
+
+  .inventory-item__stock-number {
+    font-size: 2.5rem;
+  }
+
+  .inventory-item__stock-unit {
+    font-size: var(--font-size-base);
+  }
+
+  .inventory-item__controls-description {
+    font-size: var(--font-size-base);
+  }
+}
+
+/* ========================================
+   FORCED COLORS
+   ======================================== */
+
+@media (forced-colors: active) {
+  .inventory-item__icon,
+  .inventory-item__stepper {
+    border-color: CanvasText;
+  }
+
+  .inventory-item__card::before {
+    background-color: Highlight;
+  }
+
+  .inventory-item__options-button:focus-visible,
+  .inventory-item__stepper-button:focus-visible,
+  .inventory-item__menu-action:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .inventory-item__card,
+  .inventory-item__options-button,
+  .inventory-item__stepper-button {
+    transition: none;
+  }
+}

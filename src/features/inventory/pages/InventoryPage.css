@@ -12,6 +12,9 @@
 
   width: 100%;
   min-width: 0;
+
+  container-name: inventory-page;
+  container-type: inline-size;
 }
 
 /* ========================================
@@ -22,12 +25,27 @@
   display: flex;
   flex-direction: column;
 
-  gap: var(--space-1);
+  gap: var(--space-4);
 
   min-width: 0;
 }
 
-.inventory-page__results h2 {
+/* ========================================
+   RESULTS HEADER
+   ======================================== */
+
+.inventory-page__results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.inventory-page__results-header h2 {
   margin: 0;
 
   color: var(--color-text);
@@ -35,17 +53,184 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
 
-  line-height: var(--line-height-tight);
+  line-height:
+    var(--line-height-tight);
 }
 
 .inventory-page__results-count {
   margin: 0;
 
-  color: var(--color-text-secondary);
+  color:
+    var(--color-text-secondary);
 
   font-size: var(--font-size-sm);
 
-  line-height: var(--line-height-normal);
+  line-height:
+    var(--line-height-normal);
+}
+
+/* ========================================
+   TEMPORARY PRODUCT GRID
+   ======================================== */
+
+.inventory-page__products {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr);
+
+  align-items: stretch;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.inventory-page__products > li {
+  min-width: 0;
+}
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+.inventory-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+
+  text-align: center;
+}
+
+.inventory-page__empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 64px;
+  height: 64px;
+
+  color:
+    var(--color-action-text);
+
+  background-color:
+    var(--color-success-soft);
+
+  border-radius:
+    var(--radius-card);
+}
+
+.inventory-page__empty h3 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inventory-page__empty p {
+  max-width: 40ch;
+
+  margin: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height:
+    var(--line-height-normal);
+}
+
+/* ========================================
+   FEEDBACK
+   ======================================== */
+
+.inventory-page__feedback {
+  color: var(--color-text);
+
+  background-color:
+    var(--color-danger-soft);
+
+  border-color:
+    var(--color-danger);
+}
+
+.inventory-page__feedback p {
+  margin: 0;
+
+  font-size: var(--font-size-sm);
+
+  line-height:
+    var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.inventory-page__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-4);
+
+  min-width: 0;
+
+  padding-block: var(--space-4);
+
+  border-top: 1px solid
+    var(--color-border);
+}
+
+.inventory-page__footer p {
+  margin: 0;
+
+  color:
+    var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height:
+    var(--line-height-normal);
+}
+
+/* ========================================
+   MOBILE FOOTER
+   ======================================== */
+
+@media (max-width: 479px) {
+  .inventory-page__footer > button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   TABLET SPACING
+   ======================================== */
+
+@media (min-width: 640px) {
+  .inventory-page__results {
+    gap: var(--space-5);
+  }
+
+  .inventory-page__footer p {
+    font-size: var(--font-size-sm);
+  }
 }
 
 /* ========================================
@@ -55,5 +240,42 @@
 @media (min-width: 1024px) {
   .inventory-page {
     gap: var(--space-8);
+  }
+}
+
+/* ========================================
+   TWO COLUMN GRID
+   ======================================== */
+
+@container inventory-page (min-width: 620px) {
+  .inventory-page__products {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: var(--space-4);
+  }
+}
+
+/* ========================================
+   THREE COLUMN GRID
+   ======================================== */
+
+@container inventory-page (min-width: 960px) {
+  .inventory-page__products {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    gap: var(--space-5);
+  }
+}
+
+/* ========================================
+   FOUR COLUMN GRID
+   ======================================== */
+
+@container inventory-page (min-width: 1320px) {
+  .inventory-page__products {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
   }
 }
