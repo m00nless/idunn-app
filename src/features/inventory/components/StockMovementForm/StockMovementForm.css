@@ -1,0 +1,840 @@
+
+/* ========================================
+   IDUNN - STOCK MOVEMENT FORM
+   FOREST PREMIUM
+   ======================================== */
+
+.stock-movement-form {
+  --movement-positive:
+    var(--color-success);
+
+  --movement-negative:
+    var(--color-danger-hover);
+
+  --movement-warning:
+    var(--color-warning);
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-5);
+
+  width: 100%;
+  min-width: 0;
+
+  container-name: stock-movement;
+  container-type: inline-size;
+}
+
+/* ========================================
+   NATURAL LIGHT COLORS
+   ======================================== */
+
+:root[data-theme="light"]
+.stock-movement-form {
+  --movement-negative:
+    var(--color-danger);
+
+  --movement-warning: #795615;
+}
+
+/* ========================================
+   PRODUCT SUMMARY
+   ======================================== */
+
+.stock-movement-form__product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+
+  padding: var(--space-3);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius:
+    var(--radius-card);
+}
+
+/* ========================================
+   PRODUCT ICON
+   ======================================== */
+
+.stock-movement-form__product-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+
+  background-color:
+    var(--color-success-soft);
+
+  border-radius: 11px;
+}
+
+/* ========================================
+   PRODUCT INFORMATION
+   ======================================== */
+
+.stock-movement-form__product-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.stock-movement-form__product-info strong {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+
+  overflow-wrap: anywhere;
+}
+
+.stock-movement-form__product-info span {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   AVAILABLE STOCK
+   ======================================== */
+
+.stock-movement-form__available {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: var(--space-1);
+
+  max-width: 100%;
+
+  text-align: end;
+}
+
+.stock-movement-form__available strong {
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+.stock-movement-form__available span {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+}
+
+/* ========================================
+   FIELDSET
+   ======================================== */
+
+.stock-movement-form__fieldset {
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+}
+
+.stock-movement-form__fieldset legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   DIRECTION OPTIONS
+   ======================================== */
+
+.stock-movement-form__directions {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   DIRECTION CARD
+   ======================================== */
+
+.stock-movement-form__direction {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  padding: var(--space-4);
+
+  color: var(--color-text);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius: 12px;
+
+  font-family: var(--font-sans);
+
+  text-align: start;
+
+  cursor: pointer;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.stock-movement-form__direction-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-2);
+
+  min-height: 24px;
+}
+
+.stock-movement-form__direction-top svg {
+  flex-shrink: 0;
+}
+
+.stock-movement-form__direction--in
+.stock-movement-form__direction-top {
+  color: var(--movement-positive);
+}
+
+.stock-movement-form__direction--out
+.stock-movement-form__direction-top {
+  color: var(--movement-negative);
+}
+
+.stock-movement-form__direction strong {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.stock-movement-form__direction-description {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   SELECTED ENTRY
+   ======================================== */
+
+.stock-movement-form__direction--in.stock-movement-form__direction--selected {
+  color: var(--color-on-primary);
+
+  background-color:
+    var(--color-primary);
+
+  border-color:
+    var(--color-primary);
+}
+
+/* ========================================
+   SELECTED EXIT
+   ======================================== */
+
+.stock-movement-form__direction--out.stock-movement-form__direction--selected {
+  color: var(--color-on-danger);
+
+  background-color:
+    var(--color-danger);
+
+  border-color:
+    var(--color-danger);
+}
+
+.stock-movement-form__direction--selected
+.stock-movement-form__direction-top,
+
+.stock-movement-form__direction--selected
+.stock-movement-form__direction-description {
+  color: inherit;
+}
+
+/* ========================================
+   QUANTITY SECTION
+   ======================================== */
+
+.stock-movement-form__quantity {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+.stock-movement-form__quantity input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   QUICK QUANTITIES
+   ======================================== */
+
+.stock-movement-form__quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.stock-movement-form__quick > span {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+}
+
+.stock-movement-form__quick-options {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: var(--space-2);
+}
+
+/* ========================================
+   QUICK QUANTITY BUTTON
+   ======================================== */
+
+.stock-movement-form__quick-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 44px;
+  min-height: 44px;
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  color: var(--color-action-text);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius:
+    var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  font-variant-numeric: tabular-nums;
+
+  cursor: pointer;
+}
+
+.stock-movement-form__quick-button--selected {
+  color: var(--color-on-primary);
+
+  background-color:
+    var(--color-primary);
+
+  border-color:
+    var(--color-primary);
+}
+
+/* ========================================
+   MOVEMENT REASON
+   ======================================== */
+
+.stock-movement-form__reason {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.stock-movement-form__reason label {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.stock-movement-form__reason select {
+  width: 100%;
+  min-width: 0;
+
+  min-height: var(--control-height);
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  color: var(--color-text);
+
+  background-color:
+    var(--color-input-background);
+
+  border: 1px solid
+    var(--color-input-border);
+
+  border-radius:
+    var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   STOCK PREVIEW
+   ======================================== */
+
+.stock-movement-form__preview {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  min-width: 0;
+
+  padding: var(--space-4);
+
+  background-color:
+    var(--color-background);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius:
+    var(--radius-card);
+}
+
+/* ========================================
+   PREVIEW HEADING
+   ======================================== */
+
+.stock-movement-form__preview-heading {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  color:
+    var(--color-text-secondary);
+}
+
+.stock-movement-form__preview-heading svg {
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+}
+
+.stock-movement-form__preview-heading h3 {
+  margin: 0;
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ========================================
+   PREVIEW VALUES
+   ======================================== */
+
+.stock-movement-form__values {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  margin: 0;
+}
+
+/* ========================================
+   PREVIEW VALUE
+   ======================================== */
+
+.stock-movement-form__value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  padding: var(--space-2);
+
+  background-color:
+    var(--color-surface);
+
+  border: 1px solid
+    var(--color-border);
+
+  border-radius: 10px;
+
+  text-align: center;
+}
+
+.stock-movement-form__value dt {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  overflow-wrap: anywhere;
+}
+
+.stock-movement-form__value dd {
+  max-width: 100%;
+
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   VALUE COLORS
+   ======================================== */
+
+.stock-movement-form__value--positive dd,
+.stock-movement-form__value--success dd {
+  color: var(--movement-positive);
+}
+
+.stock-movement-form__value--negative dd,
+.stock-movement-form__value--danger dd {
+  color: var(--movement-negative);
+}
+
+.stock-movement-form__value--warning dd {
+  color: var(--movement-warning);
+}
+
+/* ========================================
+   MINIMUM STOCK
+   ======================================== */
+
+.stock-movement-form__minimum {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+.stock-movement-form__minimum strong {
+  color: var(--color-text);
+
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========================================
+   RESULT STATE
+   ======================================== */
+
+.stock-movement-form__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+
+  padding-top: var(--space-3);
+
+  border-top: 1px solid
+    var(--color-border);
+}
+
+.stock-movement-form__result p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   ERROR FEEDBACK
+   ======================================== */
+
+.stock-movement-form__error {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-3);
+
+  padding: var(--space-3);
+
+  color: var(--movement-negative);
+
+  background-color:
+    var(--color-danger-soft);
+
+  border: 1px solid
+    var(--color-danger);
+
+  border-radius:
+    var(--radius-control);
+}
+
+.stock-movement-form__error svg {
+  flex-shrink: 0;
+}
+
+.stock-movement-form__error p {
+  margin: 0;
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   FORM ACTIONS
+   ======================================== */
+
+.stock-movement-form__actions {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr);
+
+  gap: var(--space-3);
+
+  padding-top: var(--space-4);
+
+  border-top: 1px solid
+    var(--color-border);
+}
+
+.stock-movement-form__actions > button {
+  width: 100%;
+
+  min-width: 0;
+}
+
+/* ========================================
+   HOVER STATES
+   ======================================== */
+
+@media (hover: hover) {
+  .stock-movement-form__direction:not(
+    :disabled
+  ):not(
+    .stock-movement-form__direction--selected
+  ):hover {
+    border-color:
+      var(--color-border-strong);
+
+    background-color:
+      var(--color-surface-hover);
+  }
+
+  .stock-movement-form__quick-button:not(
+    :disabled
+  ):not(
+    .stock-movement-form__quick-button--selected
+  ):hover {
+    border-color:
+      var(--color-primary);
+
+    background-color:
+      var(--color-surface-hover);
+  }
+}
+
+/* ========================================
+   DISABLED STATE
+   ======================================== */
+
+.stock-movement-form__direction:disabled,
+.stock-movement-form__quick-button:disabled,
+.stock-movement-form__reason select:disabled {
+  opacity: 0.55;
+
+  cursor: not-allowed;
+}
+
+/* ========================================
+   FOCUS ACCESSIBILITY
+   ======================================== */
+
+.stock-movement-form__direction:focus-visible,
+.stock-movement-form__quick-button:focus-visible,
+.stock-movement-form__reason select:focus-visible {
+  outline: 3px solid
+    var(--color-focus);
+
+  outline-offset: 3px;
+}
+
+/* ========================================
+   NARROW CONTAINER
+   ======================================== */
+
+@container stock-movement (max-width: 360px) {
+  .stock-movement-form__direction {
+    padding: var(--space-3);
+  }
+
+  .stock-movement-form__preview {
+    padding: var(--space-3);
+  }
+
+  .stock-movement-form__value {
+    padding: var(--space-2)
+      var(--space-1);
+  }
+
+  .stock-movement-form__value dd {
+    font-size: var(--font-size-base);
+  }
+
+  .stock-movement-form__quick-options {
+    gap: var(--space-1);
+  }
+}
+
+/* ========================================
+   EXTRA NARROW CONTAINER
+   ======================================== */
+
+@container stock-movement (max-width: 280px) {
+  .stock-movement-form__available {
+    width: 100%;
+
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+
+    padding-top: var(--space-2);
+
+    border-top: 1px solid
+      var(--color-border);
+  }
+
+  .stock-movement-form__values {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .stock-movement-form__value {
+    flex-direction: row;
+
+    justify-content: space-between;
+  }
+}
+
+/* ========================================
+   WIDE CONTAINER
+   ======================================== */
+
+@container stock-movement (min-width: 400px) {
+  .stock-movement-form__actions {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 2fr);
+  }
+
+  .stock-movement-form__value dd {
+    font-size: var(--font-size-xl);
+  }
+}
+
+/* ========================================
+   FORCED COLORS
+   ======================================== */
+
+@media (forced-colors: active) {
+  .stock-movement-form__direction,
+  .stock-movement-form__quick-button {
+    border-color: ButtonText;
+  }
+
+  .stock-movement-form__direction--selected,
+  .stock-movement-form__quick-button--selected {
+    border-color: Highlight;
+
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .stock-movement-form__direction {
+    transition: none;
+  }
+}

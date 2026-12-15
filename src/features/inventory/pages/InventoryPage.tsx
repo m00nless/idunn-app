@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import {
+  ArrowDownUp,
   PackageOpen,
   RefreshCw,
   SearchX,
@@ -10,11 +11,13 @@ import {
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
+import { Dialog } from '../../../shared/components/Dialog'
 
 import { InventorySummary } from '../components/InventorySummary'
 import { LocationSelector } from '../components/LocationSelector'
 import { InventoryFilters } from '../components/InventoryFilters'
 import { InventoryItem } from '../components/InventoryItem'
+import { StockMovementForm } from '../components/StockMovementForm'
 
 import type {
   InventoryFilterValues,
@@ -55,6 +58,8 @@ interface InventoryDemoState {
   movements: StockMovement[]
 
   error: string | null
+
+  movementProductId: string | null
 }
 
 /* ========================================
@@ -81,11 +86,13 @@ function createDemoState():
     ),
 
     error: null,
+
+    movementProductId: null,
   }
 }
 
 /* ========================================
-   INITIAL FILTERS
+   DEFAULT FILTERS
    ======================================== */
 
 function createDefaultFilters():
@@ -114,13 +121,14 @@ export function InventoryPage() {
       createDemoState,
     )
 
-  const { items, error } = demo
+  const {
+    items,
+    error,
+    movementProductId,
+  } = demo
 
   /* ========================================
      INVENTORY FILTERS
-
-     Single source of truth for
-     LocationSelector and InventoryFilters.
      ======================================== */
 
   const [filters, setFilters] =
@@ -129,7 +137,23 @@ export function InventoryPage() {
     )
 
   /* ========================================
-     GLOBAL INVENTORY COUNTS
+     SELECTED PRODUCT
+
+     Resolve from current inventory,
+     never from a stale product snapshot.
+     ======================================== */
+
+  const movementProduct =
+    movementProductId === null
+      ? undefined
+      : items.find(
+          (item) =>
+            item.id ===
+            movementProductId,
+        )
+
+  /* ========================================
+     GLOBAL COUNTS
      ======================================== */
 
   const counts =
@@ -217,7 +241,7 @@ export function InventoryPage() {
   }
 
   /* ========================================
-     CLEAR ALL FILTERS
+     CLEAR FILTERS
      ======================================== */
 
   function clearFilters() {
@@ -225,13 +249,67 @@ export function InventoryPage() {
   }
 
   /* ========================================
-     STOCK ADJUSTMENT
-
-     Temporary local simulation.
+     OPEN MOVEMENT DIALOG
      ======================================== */
 
-  function handleAdjustStock(
+  function openMovementDialog(
+    item: InventoryItemData,
+  ) {
+    setDemo((current) => {
+      const currentItem =
+        current.items.find(
+          (entry) =>
+            entry.id === item.id,
+        )
+
+      if (
+        !currentItem ||
+        currentItem.product.archivedAt !== null
+      ) {
+        return {
+          ...current,
+
+          error:
+            'El producto no está disponible para movimientos.',
+        }
+      }
+
+      return {
+        ...current,
+
+        error: null,
+
+        movementProductId:
+          currentItem.id,
+      }
+    })
+  }
+
+  /* ========================================
+     CLOSE MOVEMENT DIALOG
+     ======================================== */
+
+  function closeMovementDialog() {
+    setDemo((current) => ({
+      ...current,
+
+      error: null,
+
+      movementProductId: null,
+    }))
+  }
+
+  /* ========================================
+     REGISTER STOCK ADJUSTMENT
+
+     Shared operation for quick controls
+     and advanced movement form.
+     ======================================== */
+
+  function registerStockAdjustment(
     adjustment: StockAdjustment,
+
+    closeDialogOnSuccess = false,
   ) {
     const movementId =
       crypto.randomUUID()
@@ -246,12 +324,22 @@ export function InventoryPage() {
             adjustment.homeProductId,
       )
 
+      if (
+        closeDialogOnSuccess &&
+        current.movementProductId !==
+          adjustment.homeProductId
+      ) {
+        return current
+      }
+
       if (!item) {
         return {
           ...current,
 
           error:
             'El producto ya no está disponible.',
+
+          movementProductId: null,
         }
       }
 
@@ -263,6 +351,28 @@ export function InventoryPage() {
             'No se puede modificar un producto archivado.',
         }
       }
+
+      /* Validate movement semantics */
+
+      if (
+        (
+          adjustment.reason === 'purchase' &&
+          adjustment.delta <= 0
+        ) ||
+        (
+          adjustment.reason === 'consumption' &&
+          adjustment.delta >= 0
+        )
+      ) {
+        return {
+          ...current,
+
+          error:
+            'El motivo no corresponde al tipo de movimiento.',
+        }
+      }
+
+      /* Validate against latest stock */
 
       const result =
         calculateStockAdjustment(
@@ -278,7 +388,7 @@ export function InventoryPage() {
         }
       }
 
-      /* Register a simulated movement */
+      /* Create simulated history entry */
 
       const movement: StockMovement = {
         id: movementId,
@@ -299,6 +409,8 @@ export function InventoryPage() {
       /* Update stock and history together */
 
       return {
+        ...current,
+
         items: current.items.map(
           (entry) =>
             entry.id === item.id
@@ -320,8 +432,38 @@ export function InventoryPage() {
         ],
 
         error: null,
+
+        movementProductId:
+          closeDialogOnSuccess
+            ? null
+            : current.movementProductId,
       }
     })
+  }
+
+  /* ========================================
+     QUICK STOCK ADJUSTMENT
+     ======================================== */
+
+  function handleAdjustStock(
+    adjustment: StockAdjustment,
+  ) {
+    registerStockAdjustment(
+      adjustment,
+    )
+  }
+
+  /* ========================================
+     ADVANCED STOCK MOVEMENT
+     ======================================== */
+
+  function handleStockMovementSubmit(
+    adjustment: StockAdjustment,
+  ) {
+    registerStockAdjustment(
+      adjustment,
+      true,
+    )
   }
 
   /* ========================================
@@ -375,17 +517,15 @@ export function InventoryPage() {
 
       {/* INVENTORY FEEDBACK */}
 
-      {error && (
+      {error && !movementProduct && (
         <Card
           variant="outline"
           padding="md"
           className="inventory-page__feedback"
         >
-
           <p role="alert">
             {error}
           </p>
-
         </Card>
       )}
 
@@ -420,6 +560,9 @@ export function InventoryPage() {
                   item={item}
                   onAdjustStock={
                     handleAdjustStock
+                  }
+                  onStockMovement={
+                    openMovementDialog
                   }
                 />
 
@@ -492,6 +635,47 @@ export function InventoryPage() {
         </Button>
 
       </footer>
+
+      {/* STOCK MOVEMENT DIALOG */}
+
+      {movementProduct && (
+        <Dialog
+          open
+          title="Registrar movimiento"
+          description="Actualiza las existencias de tu despensa."
+          icon={
+            <ArrowDownUp
+              strokeWidth={1.8}
+            />
+          }
+          size="md"
+          onClose={
+            closeMovementDialog
+          }
+        >
+
+          {error && (
+            <p
+              className="stock-movement-form__error"
+              role="alert"
+            >
+              {error}
+            </p>
+          )}
+
+          <StockMovementForm
+            key={movementProduct.id}
+            item={movementProduct}
+            onSubmit={
+              handleStockMovementSubmit
+            }
+            onCancel={
+              closeMovementDialog
+            }
+          />
+
+        </Dialog>
+      )}
 
     </section>
   )
