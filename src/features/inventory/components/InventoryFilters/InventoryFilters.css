@@ -1,0 +1,749 @@
+
+/* ========================================
+   IDUNN - INVENTORY FILTERS
+   FOREST PREMIUM COMPACT
+   ======================================== */
+
+.inventory-filters {
+  width: 100%;
+  min-width: 0;
+
+  container-name: inventory-filters;
+  container-type: inline-size;
+}
+
+/* ========================================
+   FILTER CARD
+   ======================================== */
+
+.inventory-filters__card {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.inventory-filters__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   HEADER ICON
+   ======================================== */
+
+.inventory-filters__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+  background-color: var(--color-success-soft);
+
+  border-radius: 12px;
+}
+
+/* ========================================
+   HEADING
+   ======================================== */
+
+.inventory-filters__heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.inventory-filters__heading h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.3;
+
+  overflow-wrap: anywhere;
+}
+
+.inventory-filters__heading p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   CLEAR FILTERS
+   ======================================== */
+
+.inventory-filters__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--space-2);
+
+  min-height: var(--control-height);
+
+  padding: var(--space-2);
+
+  color: var(--color-action-text);
+  background-color: transparent;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  cursor: pointer;
+}
+
+.inventory-filters__clear svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   SEARCH
+   ======================================== */
+
+.inventory-filters__search {
+  position: relative;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.inventory-filters__search input {
+  padding-inline-end: 44px;
+}
+
+/* Remove native clear button to avoid
+   overlapping the custom clear control. */
+
+.inventory-filters__search
+input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ========================================
+   SEARCH CLEAR BUTTON
+   ======================================== */
+
+.inventory-filters__search-clear {
+  position: absolute;
+
+  inset-block-start: 50%;
+  inset-inline-end: 2px;
+
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  padding: 0;
+
+  color: var(--color-text-secondary);
+  background-color: transparent;
+
+  border: none;
+  border-radius: var(--radius-control);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   STOCK FILTER GRID
+   ======================================== */
+
+.inventory-filters__stock {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   STOCK FILTER BUTTON
+   ======================================== */
+
+.inventory-filters__stock-option {
+  --filter-icon-color:
+    var(--color-action-text);
+
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+
+  padding: var(--space-2)
+    var(--space-3);
+
+  color: var(--color-text);
+  background-color:
+    var(--color-input-background);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+
+  text-align: start;
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+/* ========================================
+   STOCK FILTER ICONS
+   ======================================== */
+
+.inventory-filters__stock-icon {
+  flex-shrink: 0;
+
+  color: var(--filter-icon-color);
+}
+
+.inventory-filters__stock-option--low {
+  --filter-icon-color:
+    var(--color-warning);
+}
+
+.inventory-filters__stock-option--empty {
+  --filter-icon-color:
+    var(--color-danger-hover);
+}
+
+.inventory-filters__stock-option--sufficient {
+  --filter-icon-color:
+    var(--color-success);
+}
+
+/* ========================================
+   NATURAL LIGHT CONTRAST
+   ======================================== */
+
+:root[data-theme="light"]
+.inventory-filters__stock-option--low {
+  --filter-icon-color: #795615;
+}
+
+:root[data-theme="light"]
+.inventory-filters__stock-option--empty {
+  --filter-icon-color:
+    var(--color-danger);
+}
+
+/* ========================================
+   STOCK FILTER LABEL
+   ======================================== */
+
+.inventory-filters__stock-label {
+  flex: 1;
+
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   STOCK FILTER COUNTER
+   ======================================== */
+
+.inventory-filters__stock-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 24px;
+  min-height: 24px;
+
+  flex-shrink: 0;
+
+  padding: 2px 6px;
+
+  color: var(--color-text-secondary);
+  background-color:
+    var(--color-disabled-background);
+
+  border-radius: var(--radius-full);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   SELECTED STOCK FILTER
+   ======================================== */
+
+.inventory-filters__stock-option--selected {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+}
+
+.inventory-filters__stock-option--selected
+.inventory-filters__stock-icon {
+  color: var(--color-on-primary);
+}
+
+.inventory-filters__stock-option--selected
+.inventory-filters__stock-count {
+  color: var(--color-on-primary);
+
+  background-color:
+    rgb(14 42 32 / 12%);
+}
+
+:root[data-theme="light"]
+.inventory-filters__stock-option--selected
+.inventory-filters__stock-count {
+  background-color:
+    rgb(0 0 0 / 18%);
+}
+
+/* ========================================
+   CATEGORY FILTER
+   ======================================== */
+
+.inventory-filters__category {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.inventory-filters__category label {
+  color: var(--color-text);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ========================================
+   CATEGORY SELECT
+   ======================================== */
+
+.inventory-filters__select-control {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.inventory-filters__select-icon {
+  position: absolute;
+
+  inset-inline-start: var(--space-3);
+
+  color: var(--color-action-text);
+
+  pointer-events: none;
+}
+
+.inventory-filters__select-control select {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+
+  padding:
+    var(--space-2)
+    var(--space-3)
+    var(--space-2)
+    40px;
+
+  color: var(--color-text);
+
+  background-color:
+    var(--color-input-background);
+
+  border: 1px solid
+    var(--color-input-border);
+
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+
+  cursor: pointer;
+}
+
+/* ========================================
+   ACTIVE FILTER CHIPS
+   ======================================== */
+
+.inventory-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.inventory-filters__chip {
+  display: inline-flex;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  max-width: 100%;
+  min-height: 44px;
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  color: var(--color-action-text);
+
+  background-color:
+    var(--color-success-soft);
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-full);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  cursor: pointer;
+}
+
+.inventory-filters__chip svg {
+  flex-shrink: 0;
+}
+
+.inventory-filters__chip span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   RESULTS FOOTER
+   ======================================== */
+
+.inventory-filters__footer {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+
+  padding-top: var(--space-3);
+
+  border-top: 1px solid
+    var(--color-border);
+}
+
+.inventory-filters__footer p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+.inventory-filters__footer strong {
+  color: var(--color-text);
+
+  font-weight: var(--font-weight-semibold);
+
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-filters__scope {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-xs);
+}
+
+/* ========================================
+   FOCUS ACCESSIBILITY
+   ======================================== */
+
+.inventory-filters__clear:focus-visible,
+.inventory-filters__search-clear:focus-visible,
+.inventory-filters__stock-option:focus-visible,
+.inventory-filters__chip:focus-visible,
+.inventory-filters__select-control select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   HOVER STATES
+   ======================================== */
+
+@media (hover: hover) {
+  .inventory-filters__clear:not(:disabled):hover,
+  .inventory-filters__search-clear:not(:disabled):hover {
+    color: var(--color-action-text);
+
+    background-color:
+      var(--color-surface-hover);
+  }
+
+  .inventory-filters__stock-option:not(
+    :disabled
+  ):not(
+    .inventory-filters__stock-option--selected
+  ):hover {
+    background-color:
+      var(--color-surface-hover);
+
+    border-color:
+      var(--color-primary);
+  }
+
+  .inventory-filters__stock-option--selected:not(
+    :disabled
+  ):hover {
+    background-color:
+      var(--color-primary-hover);
+
+    border-color:
+      var(--color-primary-hover);
+  }
+
+  .inventory-filters__chip:not(:disabled):hover {
+    border-color:
+      var(--color-primary);
+  }
+}
+
+/* ========================================
+   DISABLED STATE
+   ======================================== */
+
+.inventory-filters button:disabled,
+.inventory-filters select:disabled {
+  opacity: 0.6;
+
+  cursor: not-allowed;
+}
+
+/* ========================================
+   NARROW CONTAINER
+   ======================================== */
+
+@container inventory-filters (max-width: 360px) {
+  .inventory-filters__header {
+    gap: var(--space-2);
+  }
+
+  .inventory-filters__icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .inventory-filters__heading h2 {
+    font-size: var(--font-size-base);
+  }
+
+  .inventory-filters__clear {
+    margin-inline-start: auto;
+  }
+
+  .inventory-filters__stock-option {
+    gap: var(--space-1);
+
+    padding: var(--space-2);
+
+    font-size: var(--font-size-xs);
+  }
+
+  .inventory-filters__stock-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .inventory-filters__stock-count {
+    min-width: 20px;
+    min-height: 20px;
+
+    padding: 1px 5px;
+  }
+}
+
+/* ========================================
+   EXTRA NARROW CONTAINER
+   ======================================== */
+
+@container inventory-filters (max-width: 280px) {
+  .inventory-filters__stock-option {
+    flex-wrap: wrap;
+  }
+
+  .inventory-filters__stock-icon {
+    display: none;
+  }
+}
+
+/* ========================================
+   TABLET CONTAINER
+   ======================================== */
+
+@container inventory-filters (min-width: 620px) {
+  .inventory-filters__card {
+    gap: var(--space-5);
+  }
+
+  .inventory-filters__stock {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+  }
+
+  .inventory-filters__heading p {
+    font-size: var(--font-size-sm);
+  }
+
+  .inventory-filters__footer p {
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* ========================================
+   DESKTOP CONTAINER
+   ======================================== */
+
+@container inventory-filters (min-width: 960px) {
+  .inventory-filters__card {
+    display: grid;
+
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(240px, 320px);
+
+    align-items: end;
+
+    gap: var(--space-4);
+  }
+
+  .inventory-filters__header {
+    grid-column: 1 / -1;
+  }
+
+  .inventory-filters__search {
+    grid-column: 1;
+
+    grid-row: 2;
+  }
+
+  .inventory-filters__category {
+    grid-column: 2;
+
+    grid-row: 2;
+  }
+
+  .inventory-filters__stock,
+  .inventory-filters__chips,
+  .inventory-filters__footer {
+    grid-column: 1 / -1;
+  }
+
+  .inventory-filters__stock-option {
+    min-height: 50px;
+
+    padding-inline: var(--space-4);
+  }
+
+  .inventory-filters__footer {
+    flex-direction: row;
+
+    align-items: center;
+
+    justify-content: space-between;
+  }
+}
+
+/* ========================================
+   FORCED COLORS
+   ======================================== */
+
+@media (forced-colors: active) {
+  .inventory-filters__stock-option {
+    border-color: ButtonText;
+  }
+
+  .inventory-filters__stock-option--selected {
+    border-color: Highlight;
+
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .inventory-filters__stock-option {
+    transition: none;
+  }
+}

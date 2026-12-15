@@ -53,20 +53,17 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
 
-  line-height:
-    var(--line-height-tight);
+  line-height: var(--line-height-tight);
 }
 
 .inventory-page__results-count {
   margin: 0;
 
-  color:
-    var(--color-text-secondary);
+  color: var(--color-text-secondary);
 
   font-size: var(--font-size-sm);
 
-  line-height:
-    var(--line-height-normal);
+  line-height: var(--line-height-normal);
 }
 
 /* ========================================
@@ -103,13 +100,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 
   gap: var(--space-3);
 
   min-width: 0;
+  min-height: 220px;
 
   text-align: center;
 }
+
+/* ========================================
+   EMPTY STATE ICON
+   ======================================== */
 
 .inventory-page__empty-icon {
   display: flex;
@@ -119,14 +122,12 @@
   width: 64px;
   height: 64px;
 
-  color:
-    var(--color-action-text);
+  color: var(--color-action-text);
+  background-color: var(--color-success-soft);
 
-  background-color:
-    var(--color-success-soft);
+  border: 1px solid var(--color-border);
 
-  border-radius:
-    var(--radius-card);
+  border-radius: var(--radius-card);
 }
 
 .inventory-page__empty h3 {
@@ -136,6 +137,8 @@
 
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
+
+  line-height: var(--line-height-tight);
 }
 
 .inventory-page__empty p {
@@ -143,13 +146,11 @@
 
   margin: 0;
 
-  color:
-    var(--color-text-secondary);
+  color: var(--color-text-secondary);
 
   font-size: var(--font-size-sm);
 
-  line-height:
-    var(--line-height-normal);
+  line-height: var(--line-height-normal);
 }
 
 /* ========================================
@@ -171,14 +172,13 @@
 
   font-size: var(--font-size-sm);
 
-  line-height:
-    var(--line-height-normal);
+  line-height: var(--line-height-normal);
 
   overflow-wrap: anywhere;
 }
 
 /* ========================================
-   FOOTER
+   DEMONSTRATION FOOTER
    ======================================== */
 
 .inventory-page__footer {
@@ -200,13 +200,11 @@
 .inventory-page__footer p {
   margin: 0;
 
-  color:
-    var(--color-text-secondary);
+  color: var(--color-text-secondary);
 
   font-size: var(--font-size-xs);
 
-  line-height:
-    var(--line-height-normal);
+  line-height: var(--line-height-normal);
 }
 
 /* ========================================
@@ -215,6 +213,10 @@
 
 @media (max-width: 479px) {
   .inventory-page__footer > button {
+    width: 100%;
+  }
+
+  .inventory-page__empty > button {
     width: 100%;
   }
 }
@@ -230,6 +232,10 @@
 
   .inventory-page__footer p {
     font-size: var(--font-size-sm);
+  }
+
+  .inventory-page__empty {
+    min-height: 260px;
   }
 }
 

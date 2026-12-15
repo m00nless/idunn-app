@@ -3,6 +3,8 @@ import { useState } from 'react'
 
 import {
   PackageOpen,
+  RefreshCw,
+  SearchX,
 } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/PageHeader'
@@ -11,6 +13,7 @@ import { Button } from '../../../shared/components/Button'
 
 import { InventorySummary } from '../components/InventorySummary'
 import { LocationSelector } from '../components/LocationSelector'
+import { InventoryFilters } from '../components/InventoryFilters'
 import { InventoryItem } from '../components/InventoryItem'
 
 import type {
@@ -27,6 +30,7 @@ import {
 
 import {
   inventoryMock,
+  inventoryCategoriesMock,
   stockMovementsMock,
 } from '../mocks/inventory.mock'
 
@@ -34,6 +38,7 @@ import {
   calculateStockAdjustment,
   filterInventoryItems,
   getInventoryCounts,
+  getInventoryActiveFilterCount,
 } from '../utils/inventory.utils'
 
 import './InventoryPage.css'
@@ -62,6 +67,7 @@ function createDemoState():
     items: inventoryMock.map(
       (item) => ({
         ...item,
+
         product: {
           ...item.product,
         },
@@ -75,6 +81,21 @@ function createDemoState():
     ),
 
     error: null,
+  }
+}
+
+/* ========================================
+   INITIAL FILTERS
+   ======================================== */
+
+function createDefaultFilters():
+  InventoryFilterValues {
+  return {
+    ...DEFAULT_INVENTORY_FILTERS,
+
+    category: {
+      kind: 'all',
+    },
   }
 }
 
@@ -97,22 +118,25 @@ export function InventoryPage() {
 
   /* ========================================
      INVENTORY FILTERS
+
+     Single source of truth for
+     LocationSelector and InventoryFilters.
      ======================================== */
 
   const [filters, setFilters] =
-    useState<InventoryFilterValues>({
-      ...DEFAULT_INVENTORY_FILTERS,
-    })
+    useState<InventoryFilterValues>(
+      createDefaultFilters,
+    )
 
   /* ========================================
-     GLOBAL COUNTS
+     GLOBAL INVENTORY COUNTS
      ======================================== */
 
   const counts =
     getInventoryCounts(items)
 
   /* ========================================
-     FILTERED ITEMS
+     FILTERED INVENTORY
      ======================================== */
 
   const visibleItems =
@@ -120,6 +144,53 @@ export function InventoryPage() {
       items,
       filters,
     )
+
+  const locationItems =
+    filterInventoryItems(items, {
+      ...createDefaultFilters(),
+
+      location: filters.location,
+    })
+
+  const activeFilterCount =
+    getInventoryActiveFilterCount(
+      filters,
+    )
+
+  const hasActiveFilters =
+    activeFilterCount > 0
+
+  /* ========================================
+     EMPTY STATE
+     ======================================== */
+
+  const isInventoryEmpty =
+    items.length === 0
+
+  const isLocationEmpty =
+    !isInventoryEmpty &&
+    filters.location !== 'all' &&
+    locationItems.length === 0
+
+  const EmptyIcon =
+    isInventoryEmpty ||
+    isLocationEmpty
+      ? PackageOpen
+      : SearchX
+
+  const emptyTitle =
+    isInventoryEmpty
+      ? 'Tu despensa está vacía'
+      : isLocationEmpty
+        ? 'Este espacio está vacío'
+        : 'No encontramos productos'
+
+  const emptyDescription =
+    isInventoryEmpty
+      ? 'Cuando añadas productos, aparecerán aquí.'
+      : isLocationEmpty
+        ? 'Todavía no tienes productos en esta ubicación.'
+        : 'Prueba con otros filtros o términos de búsqueda.'
 
   /* ========================================
      LOCATION CHANGE
@@ -130,8 +201,27 @@ export function InventoryPage() {
   ) {
     setFilters((currentFilters) => ({
       ...currentFilters,
+
       location,
     }))
+  }
+
+  /* ========================================
+     FILTER CHANGE
+     ======================================== */
+
+  function handleFiltersChange(
+    nextFilters: InventoryFilterValues,
+  ) {
+    setFilters(nextFilters)
+  }
+
+  /* ========================================
+     CLEAR ALL FILTERS
+     ======================================== */
+
+  function clearFilters() {
+    setFilters(createDefaultFilters())
   }
 
   /* ========================================
@@ -183,6 +273,7 @@ export function InventoryPage() {
       if (result.status === 'error') {
         return {
           ...current,
+
           error: result.message,
         }
       }
@@ -240,9 +331,7 @@ export function InventoryPage() {
   function resetDemo() {
     setDemo(createDemoState())
 
-    setFilters({
-      ...DEFAULT_INVENTORY_FILTERS,
-    })
+    clearFilters()
   }
 
   /* ========================================
@@ -275,6 +364,15 @@ export function InventoryPage() {
         onChange={handleLocationChange}
       />
 
+      {/* INVENTORY FILTERS */}
+
+      <InventoryFilters
+        items={items}
+        categories={inventoryCategoriesMock}
+        filters={filters}
+        onChange={handleFiltersChange}
+      />
+
       {/* INVENTORY FEEDBACK */}
 
       {error && (
@@ -283,9 +381,11 @@ export function InventoryPage() {
           padding="md"
           className="inventory-page__feedback"
         >
+
           <p role="alert">
             {error}
           </p>
+
         </Card>
       )}
 
@@ -293,18 +393,16 @@ export function InventoryPage() {
 
       <section
         className="inventory-page__results"
-        aria-label="Productos de la ubicación seleccionada"
+        aria-label="Productos de la despensa"
       >
 
         <header className="inventory-page__results-header">
 
-          <h2>Mis productos</h2>
+          <h2>
+            Mis productos
+          </h2>
 
-          <p
-            className="inventory-page__results-count"
-            role="status"
-            aria-atomic="true"
-          >
+          <p className="inventory-page__results-count">
             {visibleItems.length} de {items.length}
             {' '}productos
           </p>
@@ -312,6 +410,7 @@ export function InventoryPage() {
         </header>
 
         {visibleItems.length > 0 ? (
+
           <ul className="inventory-page__products">
 
             {visibleItems.map((item) => (
@@ -328,7 +427,9 @@ export function InventoryPage() {
             ))}
 
           </ul>
+
         ) : (
+
           <Card
             padding="lg"
             className="inventory-page__empty"
@@ -338,34 +439,35 @@ export function InventoryPage() {
               className="inventory-page__empty-icon"
               aria-hidden="true"
             >
-              <PackageOpen
+              <EmptyIcon
                 size={30}
                 strokeWidth={1.8}
               />
             </div>
 
             <h3>
-              Este espacio está vacío
+              {emptyTitle}
             </h3>
 
             <p>
-              Todavía no tienes productos
-              en esta ubicación.
+              {emptyDescription}
             </p>
 
-            {filters.location !== 'all' && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() =>
-                  handleLocationChange('all')
-                }
-              >
-                Ver todos los productos
-              </Button>
-            )}
+            {!isInventoryEmpty &&
+              hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={clearFilters}
+                >
+                  {isLocationEmpty
+                    ? 'Ver todos los productos'
+                    : 'Limpiar filtros'}
+                </Button>
+              )}
 
           </Card>
+
         )}
 
       </section>
@@ -381,6 +483,9 @@ export function InventoryPage() {
         <Button
           type="button"
           variant="secondary"
+          leftIcon={
+            <RefreshCw size={17} />
+          }
           onClick={resetDemo}
         >
           Restablecer demostración
