@@ -985,3 +985,630 @@ describe('InventoryPage quick stock integrity', () => {
     )
   })
 })
+
+
+/* =========================================
+   BLOCK D.2.1
+   STOCK MOVEMENT FORM CONFIGURATION
+   ========================================= */
+
+/* =========================================
+   MOVEMENT FORM HELPERS
+   ========================================= */
+
+function getMovementDialog() {
+  return screen.getByRole('dialog', {
+    name: 'Registrar movimiento',
+  })
+}
+
+async function openMovementDialog(
+  user: TestUser,
+  productName = MILK_PRODUCT_NAME,
+) {
+  const card = getProductCard(productName)
+
+  await user.click(
+    within(card).getByRole('button', {
+      name: `Opciones de ${productName}`,
+    }),
+  )
+
+  const operations = within(card)
+    .getByRole('group', {
+      name: `Operaciones de ${productName}`,
+    })
+
+  await user.click(
+    within(operations).getByRole('button', {
+      name: 'Registrar movimiento',
+    }),
+  )
+
+  return getMovementDialog()
+}
+
+function getMovementDirectionButton(
+  direction: 'in' | 'out',
+) {
+  return within(
+    getMovementDialog(),
+  ).getByRole('button', {
+    name: direction === 'in'
+      ? /^Entrada/
+      : /^Salida/,
+  })
+}
+
+async function selectMovementDirection(
+  user: TestUser,
+  direction: 'in' | 'out',
+) {
+  await user.click(
+    getMovementDirectionButton(direction),
+  )
+}
+
+function getMovementQuantityInput() {
+  return within(
+    getMovementDialog(),
+  ).getByRole('textbox', {
+    name: /^Cantidad \(/,
+  })
+}
+
+function getMovementReasonSelect() {
+  return within(
+    getMovementDialog(),
+  ).getByRole('combobox', {
+    name: 'Motivo del movimiento',
+  })
+}
+
+async function selectMovementReason(
+  user: TestUser,
+  reason:
+    | 'manual'
+    | 'purchase'
+    | 'consumption'
+    | 'adjustment',
+) {
+  await user.selectOptions(
+    getMovementReasonSelect(),
+    reason,
+  )
+}
+
+function getQuickQuantityButton(
+  quantity: number | 'Máx.',
+) {
+  const group = within(
+    getMovementDialog(),
+  ).getByRole('group', {
+    name: 'Cantidades rápidas',
+  })
+
+  return within(group).getByRole('button', {
+    name: String(quantity),
+  })
+}
+
+function getMovementSubmitButton() {
+  return within(
+    getMovementDialog(),
+  ).getByRole('button', {
+    name: 'Confirmar movimiento',
+  })
+}
+
+/* =========================================
+   BLOCK D.2.1
+   MOVEMENT FORM INITIALIZATION
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage movement form initialization', () => {
+  it('should open the movement dialog from the product operations menu', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    expect(
+      getMovementDialog(),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMovementDialog(),
+      ).getByText(
+        'Actualiza las existencias de tu despensa.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should display the selected product and its available stock', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(
+      user,
+      MILK_PRODUCT_NAME,
+    )
+
+    const dialog = within(
+      getMovementDialog(),
+    )
+
+    expect(
+      dialog.getByText(
+        MILK_PRODUCT_NAME,
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      dialog.getByText(
+        'Lácteos · Nevera',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      dialog.getByText('Disponible'),
+    ).toBeInTheDocument()
+
+    expect(
+      dialog.getAllByText('1 L', {
+        exact: true,
+      }).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('should initialize the form with an incoming manual movement of one unit', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    expect(
+      getMovementDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getMovementDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('1')
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('manual')
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+  })
+
+  it('should not modify shared state when opening the movement form', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
+
+/* =========================================
+   BLOCK D.2.1
+   MOVEMENT DIRECTION
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage movement direction configuration', () => {
+  it('should allow selecting an outgoing movement', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getMovementDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getMovementDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('1')
+  })
+
+  it('should allow returning to an incoming movement without losing the quantity', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await user.click(
+      getQuickQuantityButton(5),
+    )
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await selectMovementDirection(
+      user,
+      'in',
+    )
+
+    expect(
+      getMovementDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getMovementDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('5')
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+  })
+})
+
+/* =========================================
+   BLOCK D.2.1
+   MOVEMENT REASON CONFIGURATION
+   5 TESTS
+   ========================================= */
+
+describe('InventoryPage movement reason configuration', () => {
+  it('should expose only the allowed reasons for incoming movements', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    const options = within(
+      getMovementReasonSelect(),
+    ).getAllByRole('option')
+
+    expect(options).toHaveLength(3)
+
+    expect(
+      options.map(
+        (option) =>
+          option.getAttribute('value'),
+      ),
+    ).toEqual([
+      'manual',
+      'purchase',
+      'adjustment',
+    ])
+
+    expect(
+      within(
+        getMovementReasonSelect(),
+      ).queryByRole('option', {
+        name: 'Consumo',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should expose only the allowed reasons for outgoing movements', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    const options = within(
+      getMovementReasonSelect(),
+    ).getAllByRole('option')
+
+    expect(options).toHaveLength(3)
+
+    expect(
+      options.map(
+        (option) =>
+          option.getAttribute('value'),
+      ),
+    ).toEqual([
+      'manual',
+      'consumption',
+      'adjustment',
+    ])
+
+    expect(
+      within(
+        getMovementReasonSelect(),
+      ).queryByRole('option', {
+        name: 'Compra',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should reset purchase to manual when changing to an outgoing movement', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('purchase')
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('manual')
+  })
+
+  it('should reset consumption to manual when changing to an incoming movement', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('consumption')
+
+    await selectMovementDirection(
+      user,
+      'in',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('manual')
+  })
+
+  it('should preserve adjustment when switching between movement directions', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await selectMovementReason(
+      user,
+      'adjustment',
+    )
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('adjustment')
+
+    await selectMovementDirection(
+      user,
+      'in',
+    )
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('adjustment')
+  })
+})
+
+/* =========================================
+   BLOCK D.2.1
+   QUICK QUANTITY CONFIGURATION
+   5 TESTS
+   ========================================= */
+
+describe('InventoryPage movement quick quantities', () => {
+  it('should expose all predefined quantities and the maximum action', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    const quantities = [1, 2, 5, 10]
+
+    for (const quantity of quantities) {
+      expect(
+        getQuickQuantityButton(quantity),
+      ).toBeEnabled()
+    }
+
+    expect(
+      getQuickQuantityButton('Máx.'),
+    ).toBeEnabled()
+
+    expect(
+      getQuickQuantityButton(1),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('should update the quantity and selected shortcut when clicking quick quantities', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    const quantities = [2, 5, 10, 1]
+
+    for (const quantity of quantities) {
+      await user.click(
+        getQuickQuantityButton(quantity),
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue(String(quantity))
+
+      expect(
+        getQuickQuantityButton(quantity),
+      ).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      for (const other of quantities) {
+        if (other !== quantity) {
+          expect(
+            getQuickQuantityButton(other),
+          ).toHaveAttribute(
+            'aria-pressed',
+            'false',
+          )
+        }
+      }
+    }
+  })
+
+  it('should disable quick quantities exceeding the available outgoing stock', async () => {
+    const { user } = renderStockPage(
+      createStockFixture(3),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getQuickQuantityButton(1),
+    ).toBeEnabled()
+
+    expect(
+      getQuickQuantityButton(2),
+    ).toBeEnabled()
+
+    expect(
+      getQuickQuantityButton(5),
+    ).toBeDisabled()
+
+    expect(
+      getQuickQuantityButton(10),
+    ).toBeDisabled()
+
+    expect(
+      getQuickQuantityButton('Máx.'),
+    ).toBeEnabled()
+
+    await user.click(
+      getQuickQuantityButton(5),
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('1')
+  })
+
+  it('should select all available stock when using maximum for an outgoing movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(7),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await user.click(
+      getQuickQuantityButton('Máx.'),
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('7')
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should select the remaining stock capacity when using maximum for an incoming movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await user.click(
+      getQuickQuantityButton('Máx.'),
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue(
+      String(MAX_INVENTORY_STOCK - 1),
+    )
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
