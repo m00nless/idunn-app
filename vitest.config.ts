@@ -1,26 +1,16 @@
 
-import {
-  defineConfig,
-} from 'vitest/config'
+import { defineConfig } from 'vitest/config'
 
 import react from '@vitejs/plugin-react'
 
-/* ========================================
+/* =========================================
    IDUNN - VITEST CONFIGURATION
-   ======================================== */
+   ========================================= */
 
 export default defineConfig({
-  /* ======================================
-     PLUGINS
-     ====================================== */
-
   plugins: [
     react(),
   ],
-
-  /* ======================================
-     TEST CONFIGURATION
-     ====================================== */
 
   test: {
     environment: 'node',
@@ -40,10 +30,6 @@ export default defineConfig({
 
     restoreMocks: true,
 
-    /* ====================================
-       CODE COVERAGE
-       ==================================== */
-
     coverage: {
       provider: 'v8',
 
@@ -58,6 +44,7 @@ export default defineConfig({
       include: [
         'src/app/providers/HomeDataProvider/**/*.ts',
         'src/app/providers/HomeDataProvider/**/*.tsx',
+        'src/features/inventory/utils/inventory.selectors.ts',
       ],
 
       exclude: [
@@ -70,19 +57,12 @@ export default defineConfig({
 
       clean: true,
 
-      /* ==================================
-         COVERAGE QUALITY GATES
-         ================================== */
-
       thresholds: {
         perFile: false,
 
         statements: 95,
-
         branches: 90,
-
         functions: 100,
-
         lines: 95,
       },
     },
