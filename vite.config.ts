@@ -1,15 +1,42 @@
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
-import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
+  test: {
+    environment: 'node',
+
+    globals: false,
+
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+    ],
+
+    clearMocks: true,
+
+    restoreMocks: true,
+
+    coverage: {
+      provider: 'v8',
+
+      reporter: [
+        'text',
+        'html',
+        'json-summary',
+      ],
+
+      reportsDirectory: './coverage',
+
+      include: [
+        'src/app/providers/HomeDataProvider/homeData.reducer.ts',
+        'src/app/providers/HomeDataProvider/reducers/**/*.ts',
+      ],
+
+      exclude: [
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.types.ts',
+      ],
+    },
   },
-  plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] })
-  ],
 })
