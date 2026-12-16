@@ -2,21 +2,21 @@
 import type {
   CatalogProduct,
   ProductCategory,
-  ProductUnit,
 } from '../../../shared/types/product.types'
 
+import {
+  demoCatalog,
+  demoCategories,
+} from '../../../shared/mocks/catalog.mock'
+
 import type {
+  HomeProduct,
   InventoryItemData,
-  StorageLocation,
   StockMovement,
 } from '../types/inventory.types'
 
-import {
-  shoppingCatalogMock,
-} from '../../shopping/mocks/shoppingCatalog.mock'
-
 /* ========================================
-   DEMO HOME
+   IDUNN - DEMO HOME INVENTORY
    ======================================== */
 
 export const INVENTORY_DEMO_HOME_ID = 'demo'
@@ -24,173 +24,145 @@ export const INVENTORY_DEMO_HOME_ID = 'demo'
 const DEMO_DATE = '2026-12-01T10:00:00.000Z'
 
 /* ========================================
-   LEGACY SHOPPING UNIT ADAPTER
-
-   Temporary compatibility layer.
-   ======================================== */
-
-function toProductUnit(
-  value: string,
-): ProductUnit {
-  switch (value.trim().toLowerCase()) {
-    case 'unit':
-    case 'unidad':
-    case 'unidades':
-      return 'unit'
-
-    case 'kg':
-    case 'kilogramo':
-    case 'kilogramos':
-      return 'kg'
-
-    case 'g':
-    case 'gramo':
-    case 'gramos':
-      return 'g'
-
-    case 'l':
-    case 'litro':
-    case 'litros':
-      return 'l'
-
-    case 'ml':
-    case 'mililitro':
-    case 'mililitros':
-      return 'ml'
-
-    case 'pack':
-    case 'paquete':
-    case 'paquetes':
-      return 'pack'
-
-    default:
-      throw new Error(
-        `Unidad de demostración no válida: ${value}`,
-      )
-  }
-}
-
-/* ========================================
    DEMO PRODUCT CATEGORIES
-   ======================================== */
 
-const categoryNames = Array.from(
-  new Set(
-    shoppingCatalogMock.map(
-      (product) => product.category,
-    ),
-  ),
-)
+   Shared catalog compatibility.
+   ======================================== */
 
 export const inventoryCategoriesMock:
-  ProductCategory[] = categoryNames.map(
-    (name, index) => ({
-      id: `demo-category-${index + 1}`,
-      name,
-      createdAt: DEMO_DATE,
+  ProductCategory[] = demoCategories.map(
+    (category) => ({
+      ...category,
     }),
   )
 
 /* ========================================
    DEMO CATALOG PRODUCTS
+
+   Shared catalog compatibility.
    ======================================== */
 
 export const inventoryCatalogMock:
-  CatalogProduct[] = shoppingCatalogMock.map(
-    (product) => ({
-      id: product.id,
-
-      homeId: null,
-
-      categoryId:
-        inventoryCategoriesMock.find(
-          (category) =>
-            category.name === product.category,
-        )?.id ?? null,
-
-      name: product.name,
-      barcode: null,
-
-      unit: toProductUnit(product.unit),
-
-      archivedAt: null,
-      createdBy: null,
-      updatedAt: DEMO_DATE,
+  CatalogProduct[] = demoCatalog.map(
+    (entry) => ({
+      ...entry.product,
     }),
   )
 
 /* ========================================
-   DEMO STORAGE LOCATIONS
+   DEMO HOME PRODUCTS
 
-   Presentation data for demonstration.
+   Independent household stock data.
    ======================================== */
 
-const demoLocations: Record<
-  string,
-  StorageLocation
-> = {
-  'product-1': 'fridge',
-  'product-2': 'fridge',
-  'product-4': 'fridge',
-  'product-5': 'pantry',
-  'product-7': 'pantry',
-  'product-9': 'fridge',
-  'product-12': 'fridge',
-}
+export const homeProductsMock: HomeProduct[] = [
+  {
+    id: 'inventory-1',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-1',
+    stock: 1,
+    minStock: 3,
+    location: 'fridge',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-2',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-2',
+    stock: 4,
+    minStock: 2,
+    location: 'fridge',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-4',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-4',
+    stock: 2,
+    minStock: 6,
+    location: 'fridge',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-5',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-5',
+    stock: 0,
+    minStock: 2,
+    location: 'pantry',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-7',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-7',
+    stock: 4,
+    minStock: 3,
+    location: 'pantry',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-9',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-9',
+    stock: 3,
+    minStock: 5,
+    location: 'fridge',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+  {
+    id: 'inventory-12',
+    homeId: INVENTORY_DEMO_HOME_ID,
+    productId: 'product-12',
+    stock: 0,
+    minStock: 4,
+    location: 'fridge',
+    createdBy: null,
+    updatedAt: DEMO_DATE,
+  },
+]
 
 /* ========================================
-   DEMO HOME INVENTORY
+   DEMO INVENTORY VIEW
+
+   Combine household stock with
+   shared catalog information.
    ======================================== */
 
 export const inventoryMock:
-  InventoryItemData[] =
-    shoppingCatalogMock.flatMap(
-      (entry) => {
-        if (!entry.inventory) {
-          return []
-        }
+  InventoryItemData[] = homeProductsMock.map(
+    (homeProduct) => {
+      const entry = demoCatalog.find(
+        (catalogEntry) =>
+          catalogEntry.product.id ===
+          homeProduct.productId,
+      )
 
-        const product =
-          inventoryCatalogMock.find(
-            (item) => item.id === entry.id,
-          )
+      if (!entry) {
+        throw new Error(
+          `Producto de catálogo no encontrado: ${homeProduct.productId}`,
+        )
+      }
 
-        if (!product) {
-          throw new Error(
-            `Producto de catálogo no encontrado: ${entry.id}`,
-          )
-        }
+      return {
+        ...homeProduct,
 
-        return [
-          {
-            id: entry.inventory.id,
+        product: {
+          ...entry.product,
+        },
 
-            homeId: INVENTORY_DEMO_HOME_ID,
+        categoryName: entry.categoryName,
 
-            productId: entry.id,
-
-            stock:
-              entry.inventory.currentStock,
-
-            minStock:
-              entry.inventory.minimumStock,
-
-            location:
-              demoLocations[entry.id] ?? null,
-
-            createdBy: null,
-
-            updatedAt: DEMO_DATE,
-
-            product,
-
-            categoryName: entry.category,
-
-            icon: entry.icon,
-          },
-        ]
-      },
-    )
+        icon: entry.icon,
+      }
+    },
+  )
 
 /* ========================================
    DEMO INITIAL STOCK HISTORY
@@ -200,7 +172,7 @@ export const inventoryMock:
    ======================================== */
 
 export const stockMovementsMock:
-  StockMovement[] = inventoryMock
+  StockMovement[] = homeProductsMock
     .filter((item) => item.stock > 0)
     .map((item) => ({
       id: `movement-${item.id}`,
