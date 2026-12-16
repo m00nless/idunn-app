@@ -2,32 +2,26 @@
 import type {
   HomeProduct,
   InventoryItemData,
-  InventoryCounts,
   InventoryStockStatus,
   InventoryFilterValues,
+  InventoryCounts,
   StorageLocation,
   StockAdjustment,
 } from '../types/inventory.types'
 
 import {
-  MAX_INVENTORY_STOCK,
   MIN_INVENTORY_STOCK,
+  MAX_INVENTORY_STOCK,
   STORAGE_LOCATIONS,
   UNASSIGNED_LOCATION_LABEL,
 } from '../constants/inventory.constants'
-
-/* ========================================
-   STOCK VALUE TYPES
-   ======================================== */
 
 type StockValues = Pick<
   HomeProduct,
   'stock' | 'minStock'
 >
 
-/* ========================================
-   VALIDATE STOCK
-   ======================================== */
+/* STOCK VALIDATION */
 
 export function isValidInventoryStock(
   value: number,
@@ -39,24 +33,34 @@ export function isValidInventoryStock(
   )
 }
 
-/* ========================================
-   VALIDATE STOCK DELTA
-   ======================================== */
+export function parseInventoryQuantity(
+  value: string,
+): number | null {
+  const normalized = value.trim()
+
+  if (!/^\d+$/.test(normalized)) {
+    return null
+  }
+
+  const quantity = Number(normalized)
+
+  return isValidInventoryStock(quantity)
+    ? quantity
+    : null
+}
 
 export function isValidStockDelta(
-  delta: number,
+  value: number,
 ): boolean {
   return (
-    Number.isInteger(delta) &&
-    delta !== 0 &&
-    delta >= -MAX_INVENTORY_STOCK &&
-    delta <= MAX_INVENTORY_STOCK
+    Number.isInteger(value) &&
+    value !== 0 &&
+    value >= -MAX_INVENTORY_STOCK &&
+    value <= MAX_INVENTORY_STOCK
   )
 }
 
-/* ========================================
-   LOW STOCK
-   ======================================== */
+/* STOCK STATUS */
 
 export function isInventoryLowStock(
   item: StockValues,
@@ -64,19 +68,11 @@ export function isInventoryLowStock(
   return item.stock < item.minStock
 }
 
-/* ========================================
-   EMPTY STOCK
-   ======================================== */
-
 export function isInventoryEmptyStock(
-  item: Pick<HomeProduct, 'stock'>,
+  item: StockValues,
 ): boolean {
   return item.stock === 0
 }
-
-/* ========================================
-   STOCK PRESENTATION STATUS
-   ======================================== */
 
 export function getInventoryStockStatus(
   item: StockValues,
@@ -91,13 +87,6 @@ export function getInventoryStockStatus(
 
   return 'sufficient'
 }
-
-/* ========================================
-   STOCK PERCENTAGE
-
-   Represents fulfillment of minimum stock,
-   not storage capacity.
-   ======================================== */
 
 export function getInventoryStockPercentage(
   item: StockValues,
@@ -115,13 +104,14 @@ export function getInventoryStockPercentage(
 
   return Math.min(
     100,
-    item.stock / item.minStock * 100,
+    Math.max(
+      0,
+      (item.stock / item.minStock) * 100,
+    ),
   )
 }
 
-/* ========================================
-   LOCATION LABEL
-   ======================================== */
+/* STORAGE LOCATIONS */
 
 export function getStorageLocationLabel(
   location: StorageLocation | null,
@@ -131,13 +121,13 @@ export function getStorageLocationLabel(
     : STORAGE_LOCATIONS[location].label
 }
 
-/* ========================================
-   INVENTORY COUNTS
-   ======================================== */
+/* INVENTORY COUNTS */
 
 export function getInventoryCounts(
   items: readonly InventoryItemData[],
 ): InventoryCounts {
+  const total = items.length
+
   const lowStock = items.filter(
     isInventoryLowStock,
   ).length
@@ -147,16 +137,14 @@ export function getInventoryCounts(
   ).length
 
   return {
-    total: items.length,
+    total,
     lowStock,
     empty,
-    sufficient: items.length - lowStock,
+    sufficient: total - lowStock,
   }
 }
 
-/* ========================================
-   NORMALIZE INVENTORY SEARCH
-   ======================================== */
+/* SEARCH */
 
 function normalizeSearch(
   value: string,
@@ -164,13 +152,11 @@ function normalizeSearch(
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+    .toLocaleLowerCase('es')
     .trim()
 }
 
-/* ========================================
-   FILTER INVENTORY
-   ======================================== */
+/* INVENTORY FILTERS */
 
 export function filterInventoryItems(
   items: readonly InventoryItemData[],
@@ -191,71 +177,80 @@ export function filterInventoryItems(
       ].join(' '),
     )
 
-    const matchesQuery =
-      searchTerms.every(
-        (term) =>
-          searchableText.includes(term),
-      )
-
-    const matchesLocation =
-      filters.location === 'all' ||
-      (
-        filters.location === 'unassigned'
-          ? item.location === null
-          : item.location === filters.location
-      )
-
-    const matchesStock =
-      filters.stock === 'all' ||
-      (
-        filters.stock === 'low' &&
-        isInventoryLowStock(item)
-      ) ||
-      (
-        filters.stock === 'empty' &&
-        isInventoryEmptyStock(item)
-      ) ||
-      (
-        filters.stock === 'sufficient' &&
-        !isInventoryLowStock(item)
-      )
-
-    const matchesCategory =
-      filters.category.kind === 'all' ||
-      (
-        filters.category.kind === 'unassigned'
-          ? item.product.categoryId === null
-          : item.product.categoryId ===
-            filters.category.categoryId
-      )
-
-    return (
-      matchesQuery &&
-      matchesLocation &&
-      matchesStock &&
-      matchesCategory
+    const matchesSearch = searchTerms.every(
+      (term) => searchableText.includes(term),
     )
+
+    if (!matchesSearch) {
+      return false
+    }
+
+    if (
+      filters.location === 'unassigned' &&
+      item.location !== null
+    ) {
+      return false
+    }
+
+    if (
+      filters.location !== 'all' &&
+      filters.location !== 'unassigned' &&
+      item.location !== filters.location
+    ) {
+      return false
+    }
+
+    switch (filters.stock) {
+      case 'low':
+        if (!isInventoryLowStock(item)) {
+          return false
+        }
+        break
+
+      case 'empty':
+        if (!isInventoryEmptyStock(item)) {
+          return false
+        }
+        break
+
+      case 'sufficient':
+        if (isInventoryLowStock(item)) {
+          return false
+        }
+        break
+    }
+
+    if (
+      filters.category.kind === 'unassigned' &&
+      item.product.categoryId !== null
+    ) {
+      return false
+    }
+
+    if (
+      filters.category.kind === 'category' &&
+      item.product.categoryId !==
+        filters.category.categoryId
+    ) {
+      return false
+    }
+
+    return true
   })
 }
-
-/* ========================================
-   ACTIVE FILTER COUNT
-   ======================================== */
 
 export function getInventoryActiveFilterCount(
   filters: InventoryFilterValues,
 ): number {
   return (
-    Number(Boolean(filters.query.trim())) +
+    Number(filters.query.trim().length > 0) +
     Number(filters.location !== 'all') +
     Number(filters.stock !== 'all') +
     Number(filters.category.kind !== 'all')
   )
 }
 
-/* ========================================
-   FIND EXISTING HOME PRODUCT
-   ======================================== */
+/* DUPLICATE PRODUCTS */
 
 export function findExistingInventoryProduct(
   items: readonly HomeProduct[],
@@ -269,9 +264,7 @@ export function findExistingInventoryProduct(
   )
 }
 
-/* ========================================
-   STOCK ADJUSTMENT RESULT
-   ======================================== */
+/* STOCK ADJUSTMENTS */
 
 export type StockAdjustmentResult =
   | {
@@ -283,58 +276,44 @@ export type StockAdjustmentResult =
       message: string
     }
 
-/* ========================================
-   CALCULATE STOCK ADJUSTMENT
-
-   Pure validation: does not modify stock.
-   ======================================== */
-
 export function calculateStockAdjustment(
-  item: Pick<HomeProduct, 'id' | 'stock'>,
+  item: HomeProduct,
   adjustment: StockAdjustment,
 ): StockAdjustmentResult {
-  if (
-    adjustment.homeProductId !== item.id
-  ) {
+  if (item.id !== adjustment.homeProductId) {
     return {
       status: 'error',
-      message:
-        'El movimiento no corresponde al producto.',
+      message: 'El producto no corresponde al movimiento.',
     }
   }
 
   if (!isValidInventoryStock(item.stock)) {
     return {
       status: 'error',
-      message:
-        'El stock actual no es válido.',
+      message: 'El stock actual no es válido.',
     }
   }
 
   if (!isValidStockDelta(adjustment.delta)) {
     return {
       status: 'error',
-      message:
-        'Introduce una cantidad entera distinta de cero.',
+      message: 'La cantidad del movimiento no es válida.',
     }
   }
 
-  const stockAfter =
-    item.stock + adjustment.delta
+  const stockAfter = item.stock + adjustment.delta
 
-  if (stockAfter < 0) {
+  if (stockAfter < MIN_INVENTORY_STOCK) {
     return {
       status: 'error',
-      message:
-        'No hay existencias suficientes.',
+      message: 'No hay existencias suficientes.',
     }
   }
 
-  if (!isValidInventoryStock(stockAfter)) {
+  if (stockAfter > MAX_INVENTORY_STOCK) {
     return {
       status: 'error',
-      message:
-        'El stock supera el máximo permitido.',
+      message: 'Se supera el stock máximo permitido.',
     }
   }
 

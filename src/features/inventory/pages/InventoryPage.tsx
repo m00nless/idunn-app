@@ -3,10 +3,8 @@ import { useState } from 'react'
 
 import {
   ArrowDownUp,
-  PackageOpen,
   PackagePlus,
   RefreshCw,
-  SearchX,
   Settings2,
 } from 'lucide-react'
 
@@ -18,7 +16,7 @@ import { Dialog } from '../../../shared/components/Dialog'
 import { InventorySummary } from '../components/InventorySummary'
 import { LocationSelector } from '../components/LocationSelector'
 import { InventoryFilters } from '../components/InventoryFilters'
-import { InventoryItem } from '../components/InventoryItem'
+import { InventoryList } from '../components/InventoryList'
 import { StockMovementForm } from '../components/StockMovementForm'
 import { EditInventoryProduct } from '../components/EditInventoryProduct'
 
@@ -67,12 +65,16 @@ import {
 
 import './InventoryPage.css'
 
-/* DEMONSTRATION HOME */
+/* =========================================
+   DEMONSTRATION HOME
+   ========================================= */
 
 const demoHomeId =
   inventoryMock[0]?.homeId ?? 'demo'
 
-/* ACTIVE DIALOG */
+/* =========================================
+   TYPES
+   ========================================= */
 
 type InventoryDialog =
   | { kind: 'add' }
@@ -86,8 +88,6 @@ type InventoryDialog =
     }
   | null
 
-/* INVENTORY DEMO STATE */
-
 interface InventoryDemoState {
   items: InventoryItemData[]
   movements: StockMovement[]
@@ -95,7 +95,9 @@ interface InventoryDemoState {
   dialog: InventoryDialog
 }
 
-/* INITIAL STATE */
+/* =========================================
+   INITIAL STATE
+   ========================================= */
 
 function createDemoState(): InventoryDemoState {
   return {
@@ -117,8 +119,6 @@ function createDemoState(): InventoryDemoState {
   }
 }
 
-/* DEFAULT FILTERS */
-
 function createDefaultFilters(): InventoryFilterValues {
   return {
     ...DEFAULT_INVENTORY_FILTERS,
@@ -127,8 +127,6 @@ function createDefaultFilters(): InventoryFilterValues {
     },
   }
 }
-
-/* LOCATION VALIDATION */
 
 function isValidLocation(
   location: StorageLocation | null,
@@ -139,11 +137,16 @@ function isValidLocation(
   )
 }
 
-/* INVENTORY PAGE */
+/* =========================================
+   INVENTORY PAGE
+   ========================================= */
 
 export function InventoryPage() {
   const [demo, setDemo] =
     useState<InventoryDemoState>(createDemoState)
+
+  const [demoVersion, setDemoVersion] =
+    useState(0)
 
   const {
     items,
@@ -158,7 +161,7 @@ export function InventoryPage() {
       createDefaultFilters,
     )
 
-  /* SELECTED DIALOG PRODUCT */
+  /* SELECTED PRODUCT */
 
   const dialogItemId =
     dialog?.kind === 'movement' ||
@@ -175,7 +178,7 @@ export function InventoryPage() {
             item.homeId === demoHomeId,
         )
 
-  /* COUNTS AND FILTERED ITEMS */
+  /* DERIVED DATA */
 
   const counts = getInventoryCounts(items)
 
@@ -191,35 +194,9 @@ export function InventoryPage() {
   const hasActiveFilters =
     getInventoryActiveFilterCount(filters) > 0
 
-  /* EMPTY STATE */
-
-  const isInventoryEmpty = items.length === 0
-
-  const isLocationEmpty =
-    !isInventoryEmpty &&
-    filters.location !== 'all' &&
-    locationItems.length === 0
-
-  const EmptyIcon =
-    isInventoryEmpty || isLocationEmpty
-      ? PackageOpen
-      : SearchX
-
-  const emptyTitle =
-    isInventoryEmpty
-      ? 'Tu despensa está vacía'
-      : isLocationEmpty
-        ? 'Este espacio está vacío'
-        : 'No encontramos productos'
-
-  const emptyDescription =
-    isInventoryEmpty
-      ? 'Añade tus primeros productos para organizar tu despensa.'
-      : isLocationEmpty
-        ? 'Todavía no tienes productos en esta ubicación.'
-        : 'Prueba con otros filtros o términos de búsqueda.'
-
-  /* FILTER ACTIONS */
+  /* =========================================
+     FILTER ACTIONS
+     ========================================= */
 
   function handleLocationChange(
     location: InventoryLocationFilter,
@@ -234,7 +211,9 @@ export function InventoryPage() {
     setFilters(createDefaultFilters())
   }
 
-  /* OPEN ADD DIALOG */
+  /* =========================================
+     DIALOG ACTIONS
+     ========================================= */
 
   function openAddDialog() {
     setDemo((current) => ({
@@ -245,8 +224,6 @@ export function InventoryPage() {
       },
     }))
   }
-
-  /* OPEN PRODUCT DIALOG */
 
   function openProductDialog(
     kind: 'movement' | 'edit',
@@ -293,8 +270,6 @@ export function InventoryPage() {
     openProductDialog('edit', item.id)
   }
 
-  /* CLOSE DIALOG */
-
   function closeDialog() {
     setDemo((current) => ({
       ...current,
@@ -303,7 +278,9 @@ export function InventoryPage() {
     }))
   }
 
-  /* ADD INVENTORY PRODUCT */
+  /* =========================================
+     ADD INVENTORY PRODUCT
+     ========================================= */
 
   function handleAddProduct(
     values: AddInventoryProductValues,
@@ -420,7 +397,9 @@ export function InventoryPage() {
     })
   }
 
-  /* EDIT INVENTORY PRODUCT */
+  /* =========================================
+     EDIT INVENTORY PRODUCT
+     ========================================= */
 
   function handleEditProduct(
     changes: InventoryItemChanges,
@@ -504,7 +483,9 @@ export function InventoryPage() {
     })
   }
 
-  /* REGISTER STOCK ADJUSTMENT */
+  /* =========================================
+     STOCK ADJUSTMENTS
+     ========================================= */
 
   function registerStockAdjustment(
     adjustment: StockAdjustment,
@@ -547,8 +528,6 @@ export function InventoryPage() {
         }
       }
 
-      /* VALIDATE MOVEMENT REASON */
-
       if (
         (
           adjustment.reason === 'purchase' &&
@@ -565,8 +544,6 @@ export function InventoryPage() {
             'El motivo no corresponde al tipo de movimiento.',
         }
       }
-
-      /* VALIDATE LATEST STOCK */
 
       const result =
         calculateStockAdjustment(item, adjustment)
@@ -617,8 +594,6 @@ export function InventoryPage() {
     })
   }
 
-  /* STOCK ADJUSTMENT HANDLERS */
-
   function handleAdjustStock(
     adjustment: StockAdjustment,
   ) {
@@ -631,14 +606,19 @@ export function InventoryPage() {
     registerStockAdjustment(adjustment, true)
   }
 
-  /* RESET DEMONSTRATION */
+  /* =========================================
+     RESET DEMONSTRATION
+     ========================================= */
 
   function resetDemo() {
     setDemo(createDemoState())
     clearFilters()
+    setDemoVersion((current) => current + 1)
   }
 
-  /* DIALOG ERROR */
+  /* =========================================
+     DIALOG ERROR
+     ========================================= */
 
   const dialogError = error ? (
     <Card
@@ -650,7 +630,9 @@ export function InventoryPage() {
     </Card>
   ) : null
 
-  /* PAGE CONTENT */
+  /* =========================================
+     PAGE CONTENT
+     ========================================= */
 
   return (
     <section className="inventory-page">
@@ -673,7 +655,7 @@ export function InventoryPage() {
         }
       />
 
-      {/* GLOBAL SUMMARY */}
+      {/* INVENTORY SUMMARY */}
 
       <InventorySummary
         counts={counts}
@@ -711,72 +693,19 @@ export function InventoryPage() {
 
       {/* INVENTORY LIST */}
 
-      <section
-        className="inventory-page__results"
-        aria-label="Productos de la despensa"
-      >
-        <header className="inventory-page__results-header">
-          <h2>Mis productos</h2>
-
-          <p className="inventory-page__results-count">
-            {visibleItems.length}
-            {' '}de {items.length} productos
-          </p>
-        </header>
-
-        {visibleItems.length > 0 ? (
-          <ul className="inventory-page__products">
-            {visibleItems.map((item) => (
-              <li key={item.id}>
-                <InventoryItem
-                  item={item}
-                  onAdjustStock={handleAdjustStock}
-                  onStockMovement={openMovementDialog}
-                  onEdit={openEditDialog}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Card
-            padding="lg"
-            className="inventory-page__empty"
-          >
-            <div
-              className="inventory-page__empty-icon"
-              aria-hidden="true"
-            >
-              <EmptyIcon size={30} strokeWidth={1.8} />
-            </div>
-
-            <h3>{emptyTitle}</h3>
-            <p>{emptyDescription}</p>
-
-            {(isInventoryEmpty || isLocationEmpty) && (
-              <Button
-                type="button"
-                variant="primary"
-                leftIcon={<PackagePlus size={18} />}
-                onClick={openAddDialog}
-              >
-                Añadir producto
-              </Button>
-            )}
-
-            {!isInventoryEmpty && hasActiveFilters && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={clearFilters}
-              >
-                {isLocationEmpty
-                  ? 'Ver todos los productos'
-                  : 'Limpiar filtros'}
-              </Button>
-            )}
-          </Card>
-        )}
-      </section>
+      <InventoryList
+        key={demoVersion}
+        items={visibleItems}
+        totalCount={items.length}
+        locationCount={locationItems.length}
+        hasLocationFilter={filters.location !== 'all'}
+        hasActiveFilters={hasActiveFilters}
+        onAddProduct={openAddDialog}
+        onClearFilters={clearFilters}
+        onAdjustStock={handleAdjustStock}
+        onStockMovement={openMovementDialog}
+        onEdit={openEditDialog}
+      />
 
       {/* DEMONSTRATION FOOTER */}
 
@@ -840,7 +769,7 @@ export function InventoryPage() {
         </Dialog>
       )}
 
-      {/* EDIT INVENTORY PRODUCT DIALOG */}
+      {/* EDIT PRODUCT DIALOG */}
 
       {dialog?.kind === 'edit' && selectedItem && (
         <Dialog

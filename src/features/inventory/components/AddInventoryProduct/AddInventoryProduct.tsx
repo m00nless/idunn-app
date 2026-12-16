@@ -37,13 +37,17 @@ import {
 } from '../../constants/inventory.constants'
 
 import {
-  isValidInventoryStock,
   findExistingInventoryProduct,
+  parseInventoryQuantity,
 } from '../../utils/inventory.utils'
 
 import type {
   InventoryCatalogEntry,
 } from '../../mocks/inventoryCatalog.mock'
+
+import {
+  isAvailableCatalogProduct,
+} from '../../utils/inventoryCatalog.utils'
 
 import './AddInventoryProduct.css'
 
@@ -70,41 +74,6 @@ function normalizeSearch(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('es')
     .trim()
-}
-
-/* QUANTITY PARSER */
-
-export function parseInventoryQuantity(
-  value: string,
-): number | null {
-  const normalized = value.trim()
-
-  if (!/^\d+$/.test(normalized)) {
-    return null
-  }
-
-  const quantity = Number(normalized)
-
-  return isValidInventoryStock(quantity)
-    ? quantity
-    : null
-}
-
-/* CATALOG ACCESS */
-
-export function isAvailableCatalogProduct(
-  entry: InventoryCatalogEntry,
-  homeId: string,
-): boolean {
-  const { product } = entry
-
-  return (
-    product.archivedAt === null &&
-    (
-      product.homeId === null ||
-      product.homeId === homeId
-    )
-  )
 }
 
 /* ADD INVENTORY PRODUCT */
