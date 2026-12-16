@@ -1,18 +1,12 @@
 
-/* ========================================
-   IDUNN - STORAGE LOCATION PICKER
-   FOREST PREMIUM
-   ======================================== */
+/* IDUNN - STORAGE LOCATION PICKER */
 
 .storage-location-picker {
   width: 100%;
   min-width: 0;
-
   margin: 0;
   padding: 0;
-
   border: 0;
-
   container-name: storage-location-picker;
   container-type: inline-size;
 }
@@ -20,81 +14,50 @@
 .storage-location-picker legend {
   margin-bottom: var(--space-3);
   padding: 0;
-
   color: var(--color-text);
-
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
-/* ========================================
-   LOCATION GRID
-   ======================================== */
-
 .storage-location-picker__grid {
   display: grid;
-
-  grid-template-columns:
-    repeat(2, minmax(0, 1fr));
-
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-
   min-width: 0;
 }
-
-/* ========================================
-   LOCATION OPTION
-   ======================================== */
 
 .storage-location-picker__option {
   display: flex;
   align-items: center;
-
   gap: var(--space-2);
-
   min-width: 0;
   min-height: 52px;
-
   padding: var(--space-3);
-
   color: var(--color-text);
   background-color: var(--color-background);
-
   border: 1px solid var(--color-border);
   border-radius: 10px;
-
   font-family: var(--font-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-
   text-align: start;
-
   cursor: pointer;
   touch-action: manipulation;
-
   transition:
     color var(--transition-fast),
     background-color var(--transition-fast),
     border-color var(--transition-fast);
 }
 
-/* ========================================
-   ICONS AND LABELS
-   ======================================== */
-
 .storage-location-picker__icon {
   flex-shrink: 0;
-
   color: var(--color-action-text);
 }
 
 .storage-location-picker__label {
   flex: 1;
-
   min-width: 0;
-
   line-height: var(--line-height-normal);
-
   overflow-wrap: anywhere;
 }
 
@@ -102,25 +65,15 @@
   flex-shrink: 0;
 }
 
-/* ========================================
-   SELECTED OPTION
-   ======================================== */
-
 .storage-location-picker__option--selected {
   color: var(--color-on-primary);
-
   background-color: var(--color-primary);
-
   border-color: var(--color-primary);
 }
 
 .storage-location-picker__option--selected svg {
   color: inherit;
 }
-
-/* ========================================
-   HOVER
-   ======================================== */
 
 @media (hover: hover) {
   .storage-location-picker__option:not(
@@ -129,14 +82,9 @@
     .storage-location-picker__option--selected
   ):hover {
     background-color: var(--color-surface-hover);
-
     border-color: var(--color-primary);
   }
 }
-
-/* ========================================
-   FOCUS AND DISABLED
-   ======================================== */
 
 .storage-location-picker__option:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -145,13 +93,8 @@
 
 .storage-location-picker__option:disabled {
   opacity: 0.55;
-
   cursor: not-allowed;
 }
-
-/* ========================================
-   NARROW CONTAINER
-   ======================================== */
 
 @container storage-location-picker (max-width: 350px) {
   .storage-location-picker__option {
@@ -169,34 +112,22 @@
   }
 }
 
-/* ========================================
-   EXTRA NARROW CONTAINER
-   ======================================== */
-
 @container storage-location-picker (max-width: 260px) {
   .storage-location-picker__grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ========================================
-   WIDE CONTAINER
-   ======================================== */
-
 @container storage-location-picker (min-width: 400px) {
   .storage-location-picker__grid {
-    grid-template-columns:
-      repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .storage-location-picker__option {
     position: relative;
-
     flex-direction: column;
     justify-content: center;
-
     min-height: 80px;
-
     text-align: center;
   }
 
@@ -206,15 +137,10 @@
 
   .storage-location-picker__check {
     position: absolute;
-
     inset-block-start: 7px;
     inset-inline-end: 7px;
   }
 }
-
-/* ========================================
-   ACCESSIBILITY
-   ======================================== */
 
 @media (forced-colors: active) {
   .storage-location-picker__option {
@@ -223,7 +149,6 @@
 
   .storage-location-picker__option--selected {
     border-color: Highlight;
-
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

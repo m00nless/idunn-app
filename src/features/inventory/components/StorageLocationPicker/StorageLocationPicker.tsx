@@ -22,55 +22,27 @@ import {
 
 import './StorageLocationPicker.css'
 
-/* ========================================
-   COMPONENT PROPS
-   ======================================== */
-
 export interface StorageLocationPickerProps {
   value: StorageLocation | null
-
-  onChange: (
-    location: StorageLocation | null,
-  ) => void
-
+  onChange: (location: StorageLocation | null) => void
   label?: string
-
   disabled?: boolean
-
   className?: string
 }
 
-/* ========================================
-   LOCATION ICONS
-   ======================================== */
-
-const locationIcons: Record<
-  StorageLocation,
-  LucideIcon
-> = {
+const locationIcons: Record<StorageLocation, LucideIcon> = {
   fridge: Refrigerator,
   freezer: Snowflake,
   pantry: Archive,
   other: Boxes,
 }
 
-/* ========================================
-   LOCATION OPTIONS
-   ======================================== */
-
 const locationOptions = [
-  ...STORAGE_LOCATION_OPTIONS.map(
-    (location) => ({
-      value: location,
-
-      label:
-        STORAGE_LOCATIONS[location].label,
-
-      icon:
-        locationIcons[location],
-    }),
-  ),
-
+  ...STORAGE_LOCATION_OPTIONS.map((location) => ({
+    value: location,
+    label: STORAGE_LOCATIONS[location].label,
+    icon: locationIcons[location],
+  })),
   {
     value: null,
     label: UNASSIGNED_LOCATION_LABEL,
@@ -78,42 +50,26 @@ const locationOptions = [
   },
 ]
 
-/* ========================================
-   STORAGE LOCATION PICKER
-   ======================================== */
-
 export function StorageLocationPicker({
   value,
   onChange,
-
   label = 'Ubicación',
-
   disabled = false,
-
   className = '',
 }: StorageLocationPickerProps) {
   const classes = [
     'storage-location-picker',
     className,
-  ]
-    .filter(Boolean)
-    .join(' ')
+  ].filter(Boolean).join(' ')
 
   return (
-    <fieldset
-      className={classes}
-      disabled={disabled}
-    >
-
+    <fieldset className={classes} disabled={disabled}>
       <legend>{label}</legend>
 
       <div className="storage-location-picker__grid">
-
         {locationOptions.map((option) => {
           const LocationIcon = option.icon
-
-          const selected =
-            value === option.value
+          const selected = value === option.value
 
           return (
             <button
@@ -121,18 +77,12 @@ export function StorageLocationPicker({
               type="button"
               className={[
                 'storage-location-picker__option',
-
                 selected &&
                   'storage-location-picker__option--selected',
-              ]
-                .filter(Boolean)
-                .join(' ')}
+              ].filter(Boolean).join(' ')}
               aria-pressed={selected}
-              onClick={() =>
-                onChange(option.value)
-              }
+              onClick={() => onChange(option.value)}
             >
-
               <LocationIcon
                 className="storage-location-picker__icon"
                 size={21}
@@ -151,13 +101,10 @@ export function StorageLocationPicker({
                   aria-hidden="true"
                 />
               )}
-
             </button>
           )
         })}
-
       </div>
-
     </fieldset>
   )
 }

@@ -1,24 +1,15 @@
 
-import {
-  useId,
-  useState,
-} from 'react'
-
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import {
-  Archive,
-  Boxes,
   CircleAlert,
   CircleCheck,
   LibraryBig,
-  MapPinOff,
   Package,
   PackagePlus,
   PackageX,
-  Refrigerator,
   Search,
-  Snowflake,
   TriangleAlert,
 } from 'lucide-react'
 
@@ -27,19 +18,28 @@ import { Button } from '../../../../shared/components/Button'
 import { Badge } from '../../../../shared/components/Badge'
 
 import {
+  StorageLocationPicker,
+} from '../StorageLocationPicker'
+
+import {
   formatProductQuantity,
   getProductUnitLabel,
 } from '../../../../shared/constants/product.constants'
 
 import type {
   InventoryItemData,
+  NewInventoryProduct,
 } from '../../types/inventory.types'
 
 import {
-  MAX_INVENTORY_STOCK,
-  STORAGE_LOCATIONS,
-  UNASSIGNED_LOCATION_LABEL,
+  DEFAULT_INVENTORY_STOCK,
+  DEFAULT_INVENTORY_MIN_STOCK,
 } from '../../constants/inventory.constants'
+
+import {
+  isValidInventoryStock,
+  findExistingInventoryProduct,
+} from '../../utils/inventory.utils'
 
 import type {
   InventoryCatalogEntry,
@@ -47,81 +47,24 @@ import type {
 
 import './AddInventoryProduct.css'
 
-/* ========================================
-   ADD INVENTORY PRODUCT TYPES
-   ======================================== */
+/* TYPES */
 
-export interface AddInventoryProductValues {
-  productId: string
-
-  stock: number
-
-  minStock: number
-
-  location: InventoryItemData['location']
-}
+export type AddInventoryProductValues =
+  NewInventoryProduct
 
 export interface AddInventoryProductProps {
   products: readonly InventoryCatalogEntry[]
-
   items: readonly InventoryItemData[]
-
   homeId: string
-
-  onSubmit: (
-    values: AddInventoryProductValues,
-  ) => void
-
+  onSubmit: (values: AddInventoryProductValues) => void
   onCancel: () => void
-
   disabled?: boolean
-
   className?: string
 }
 
-/* ========================================
-   LOCATION OPTIONS
-   ======================================== */
+/* SEARCH NORMALIZATION */
 
-const locationOptions = [
-  {
-    value: 'fridge',
-    label: STORAGE_LOCATIONS.fridge.label,
-    icon: Refrigerator,
-  },
-
-  {
-    value: 'freezer',
-    label: STORAGE_LOCATIONS.freezer.label,
-    icon: Snowflake,
-  },
-
-  {
-    value: 'pantry',
-    label: STORAGE_LOCATIONS.pantry.label,
-    icon: Archive,
-  },
-
-  {
-    value: 'other',
-    label: STORAGE_LOCATIONS.other.label,
-    icon: Boxes,
-  },
-
-  {
-    value: null,
-    label: UNASSIGNED_LOCATION_LABEL,
-    icon: MapPinOff,
-  },
-] as const
-
-/* ========================================
-   SEARCH NORMALIZATION
-   ======================================== */
-
-function normalizeSearch(
-  value: string,
-): string {
+function normalizeSearch(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -129,39 +72,25 @@ function normalizeSearch(
     .trim()
 }
 
-/* ========================================
-   QUANTITY PARSER
-
-   Only non-negative PostgreSQL INTEGER.
-   ======================================== */
+/* QUANTITY PARSER */
 
 export function parseInventoryQuantity(
   value: string,
 ): number | null {
-  const normalized =
-    value.trim()
+  const normalized = value.trim()
 
   if (!/^\d+$/.test(normalized)) {
     return null
   }
 
-  const quantity =
-    Number(normalized)
+  const quantity = Number(normalized)
 
-  if (
-    !Number.isSafeInteger(quantity) ||
-    quantity < 0 ||
-    quantity > MAX_INVENTORY_STOCK
-  ) {
-    return null
-  }
-
-  return quantity
+  return isValidInventoryStock(quantity)
+    ? quantity
+    : null
 }
 
-/* ========================================
-   CATALOG ACCESS
-   ======================================== */
+/* CATALOG ACCESS */
 
 export function isAvailableCatalogProduct(
   entry: InventoryCatalogEntry,
@@ -178,195 +107,138 @@ export function isAvailableCatalogProduct(
   )
 }
 
-/* ========================================
-   ADD INVENTORY PRODUCT
-   FOREST PREMIUM SMART CATALOG
-   ======================================== */
+/* ADD INVENTORY PRODUCT */
 
 export function AddInventoryProduct({
   products,
   items,
   homeId,
-
   onSubmit,
   onCancel,
-
   disabled = false,
-
   className = '',
 }: AddInventoryProductProps) {
   const generatedId = useId()
 
-  const searchId =
-    `${generatedId}-search`
+  const searchId = `${generatedId}-search`
+  const stockId = `${generatedId}-stock`
+  const minimumId = `${generatedId}-minimum`
 
-  const stockId =
-    `${generatedId}-stock`
-
-  const minimumId =
-    `${generatedId}-minimum`
-
-  /* ========================================
-     FORM STATE
-     ======================================== */
-
-  const [query, setQuery] =
-    useState('')
+  const [query, setQuery] = useState('')
 
   const [selectedProductId, setSelectedProductId] =
     useState<string | null>(null)
 
-  const [stock, setStock] =
-    useState('0')
+  const [stock, setStock] = useState(
+    String(DEFAULT_INVENTORY_STOCK),
+  )
 
-  const [minStock, setMinStock] =
-    useState('1')
+  const [minStock, setMinStock] = useState(
+    String(DEFAULT_INVENTORY_MIN_STOCK),
+  )
 
   const [location, setLocation] =
-    useState<InventoryItemData['location']>(
-      null,
-    )
+    useState<InventoryItemData['location']>(null)
 
   const [showAllResults, setShowAllResults] =
     useState(false)
 
-  /* ========================================
-     EXISTING INVENTORY
-     ======================================== */
+  /* CATALOG SEARCH */
 
-  const existingProductIds =
-    new Set(
-      items
-        .filter(
-          (item) =>
-            item.homeId === homeId,
-        )
-        .map(
-          (item) => item.product.id,
-        ),
-    )
+  const existingProductIds = new Set(
+    items
+      .filter((item) => item.homeId === homeId)
+      .map((item) => item.productId),
+  )
 
-  /* ========================================
-     AVAILABLE CATALOG
-     ======================================== */
+  const availableProducts = products.filter(
+    (entry) =>
+      isAvailableCatalogProduct(entry, homeId),
+  )
 
-  const availableProducts =
-    products.filter((entry) =>
-      isAvailableCatalogProduct(
-        entry,
-        homeId,
-      ),
-    )
+  const normalizedQuery = normalizeSearch(query)
 
-  /* ========================================
-     CATALOG SEARCH
-     ======================================== */
+  const searchTerms = normalizedQuery
+    .split(/\s+/)
+    .filter(Boolean)
 
-  const normalizedQuery =
-    normalizeSearch(query)
+  const searchResults = availableProducts
+    .filter((entry) => {
+      const searchableText = normalizeSearch([
+        entry.product.name,
+        entry.categoryName ?? '',
+        entry.product.barcode ?? '',
+      ].join(' '))
 
-  const searchTerms =
-    normalizedQuery
-      .split(/\s+/)
-      .filter(Boolean)
+      return searchTerms.every(
+        (term) => searchableText.includes(term),
+      )
+    })
+    .sort((a, b) => {
+      const aExists = existingProductIds.has(
+        a.product.id,
+      )
 
-  const searchResults =
-    availableProducts
-      .filter((entry) => {
-        const searchableText =
-          normalizeSearch([
-            entry.product.name,
+      const bExists = existingProductIds.has(
+        b.product.id,
+      )
 
-            entry.categoryName ?? '',
+      if (aExists !== bExists) {
+        return aExists ? 1 : -1
+      }
 
-            entry.product.barcode ?? '',
-          ].join(' '))
+      const aExact =
+        normalizeSearch(a.product.name) ===
+          normalizedQuery ||
+        a.product.barcode === query.trim()
 
-        return searchTerms.every(
-          (term) =>
-            searchableText.includes(term),
-        )
-      })
-      .sort((a, b) => {
-        const aExists =
-          existingProductIds.has(
-            a.product.id,
-          )
+      const bExact =
+        normalizeSearch(b.product.name) ===
+          normalizedQuery ||
+        b.product.barcode === query.trim()
 
-        const bExists =
-          existingProductIds.has(
-            b.product.id,
-          )
+      if (aExact !== bExact) {
+        return aExact ? -1 : 1
+      }
 
-        if (aExists !== bExists) {
-          return aExists ? 1 : -1
-        }
+      return a.product.name.localeCompare(
+        b.product.name,
+        'es',
+      )
+    })
 
-        const aExact =
-          normalizeSearch(
-            a.product.name,
-          ) === normalizedQuery ||
-          a.product.barcode === query.trim()
+  const visibleResults = showAllResults
+    ? searchResults
+    : searchResults.slice(0, 6)
 
-        const bExact =
-          normalizeSearch(
-            b.product.name,
-          ) === normalizedQuery ||
-          b.product.barcode === query.trim()
+  /* SELECTED PRODUCT */
 
-        if (aExact !== bExact) {
-          return aExact ? -1 : 1
-        }
-
-        return a.product.name.localeCompare(
-          b.product.name,
-          'es',
-        )
-      })
-
-  const visibleResults =
-    showAllResults
-      ? searchResults
-      : searchResults.slice(0, 6)
-
-  /* ========================================
-     SELECTED PRODUCT
-
-     Resolve from current catalog.
-     ======================================== */
-
-  const selectedProduct =
-    availableProducts.find(
-      (entry) =>
-        entry.product.id ===
-        selectedProductId,
-    )
+  const selectedProduct = availableProducts.find(
+    (entry) =>
+      entry.product.id === selectedProductId,
+  )
 
   const alreadyExists =
     selectedProductId !== null &&
-    existingProductIds.has(
-      selectedProductId,
+    Boolean(
+      findExistingInventoryProduct(
+        items,
+        homeId,
+        selectedProductId,
+      ),
     )
 
   const selectionUnavailable =
     selectedProductId !== null &&
     !selectedProduct
 
-  /* ========================================
-     STOCK VALIDATION
-     ======================================== */
+  /* VALIDATION */
 
-  const parsedStock =
-    parseInventoryQuantity(stock)
+  const parsedStock = parseInventoryQuantity(stock)
+  const parsedMinimum = parseInventoryQuantity(minStock)
 
-  const parsedMinimum =
-    parseInventoryQuantity(minStock)
-
-  const stockValid =
-    parsedStock !== null
-
-  const minimumValid =
-    parsedMinimum !== null
+  const stockValid = parsedStock !== null
+  const minimumValid = parsedMinimum !== null
 
   const quantitiesValid =
     stockValid && minimumValid
@@ -378,12 +250,7 @@ export function AddInventoryProduct({
     !alreadyExists &&
     quantitiesValid
 
-  /* ========================================
-     INITIAL STOCK STATUS
-     ======================================== */
-
-  const isEmpty =
-    parsedStock === 0
+  const isEmpty = parsedStock === 0
 
   const isLow =
     parsedStock !== null &&
@@ -397,9 +264,7 @@ export function AddInventoryProduct({
         ? 'warning'
         : 'success'
 
-  /* ========================================
-     SELECT PRODUCT
-     ======================================== */
+  /* FORM HANDLERS */
 
   function handleSelectProduct(
     entry: InventoryCatalogEntry,
@@ -408,34 +273,18 @@ export function AddInventoryProduct({
       return
     }
 
-    setSelectedProductId(
-      entry.product.id,
-    )
+    setSelectedProductId(entry.product.id)
 
-    setStock('0')
-
-    setMinStock('1')
-
+    setStock(String(DEFAULT_INVENTORY_STOCK))
+    setMinStock(String(DEFAULT_INVENTORY_MIN_STOCK))
     setLocation(null)
   }
 
-  /* ========================================
-     CHANGE SEARCH
-     ======================================== */
-
-  function handleSearchChange(
-    value: string,
-  ) {
+  function handleSearchChange(value: string) {
     setQuery(value)
-
     setShowAllResults(false)
-
     setSelectedProductId(null)
   }
-
-  /* ========================================
-     SUBMIT PRODUCT
-     ======================================== */
 
   function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -452,13 +301,9 @@ export function AddInventoryProduct({
     }
 
     onSubmit({
-      productId:
-        selectedProduct.product.id,
-
+      productId: selectedProduct.product.id,
       stock: parsedStock,
-
       minStock: parsedMinimum,
-
       location,
     })
   }
@@ -466,13 +311,7 @@ export function AddInventoryProduct({
   const classes = [
     'add-inventory-product',
     className,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  /* ========================================
-     RENDER COMPONENT
-     ======================================== */
+  ].filter(Boolean).join(' ')
 
   return (
     <form
@@ -487,7 +326,6 @@ export function AddInventoryProduct({
         className="add-inventory-product__search"
         aria-label="Buscar en el catálogo"
       >
-
         <Input
           id={searchId}
           label="Buscar producto"
@@ -495,72 +333,51 @@ export function AddInventoryProduct({
           placeholder="Nombre o código de barras..."
           value={query}
           onChange={(event) =>
-            handleSearchChange(
-              event.target.value,
-            )
+            handleSearchChange(event.target.value)
           }
-          leftIcon={
-            <Search size={19} />
-          }
+          leftIcon={<Search size={19} />}
           autoComplete="off"
           disabled={disabled}
           fullWidth
         />
 
         <div className="add-inventory-product__results-header">
-
-          <span>
-            Productos del catálogo
-          </span>
+          <span>Productos del catálogo</span>
 
           <span role="status">
-            {searchResults.length}
-            {' '}resultados
+            {searchResults.length} resultados
           </span>
-
         </div>
 
         {visibleResults.length > 0 ? (
-
           <ul className="add-inventory-product__results">
 
             {visibleResults.map((entry) => {
               const { product } = entry
 
               const selected =
-                selectedProductId ===
-                product.id
+                selectedProductId === product.id
 
               const exists =
-                existingProductIds.has(
-                  product.id,
-                )
+                existingProductIds.has(product.id)
 
               return (
                 <li key={product.id}>
-
                   <button
                     type="button"
                     className={[
                       'add-inventory-product__option',
-
                       selected &&
                         'add-inventory-product__option--selected',
-
                       exists &&
                         'add-inventory-product__option--existing',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                    ].filter(Boolean).join(' ')}
                     aria-pressed={selected}
                     disabled={disabled}
                     onClick={() =>
-                      handleSelectProduct(
-                        entry,
-                      )
+                      handleSelectProduct(entry)
                     }
                   >
-
                     <span
                       className="add-inventory-product__option-icon"
                       aria-hidden="true"
@@ -572,21 +389,12 @@ export function AddInventoryProduct({
                     </span>
 
                     <span className="add-inventory-product__option-info">
-
-                      <strong>
-                        {product.name}
-                      </strong>
+                      <strong>{product.name}</strong>
 
                       <span>
-                        {entry.categoryName ??
-                          'Sin categoría'}
-
+                        {entry.categoryName ?? 'Sin categoría'}
                         {' · '}
-
-                        {getProductUnitLabel(
-                          product.unit,
-                          2,
-                        )}
+                        {getProductUnitLabel(product.unit, 2)}
                       </span>
 
                       {product.barcode && (
@@ -597,17 +405,14 @@ export function AddInventoryProduct({
 
                       {exists && (
                         <span className="add-inventory-product__existing-label">
-
                           <CircleCheck
                             size={14}
                             aria-hidden="true"
                           />
 
                           Ya está en tu despensa
-
                         </span>
                       )}
-
                     </span>
 
                     {selected && (
@@ -617,40 +422,27 @@ export function AddInventoryProduct({
                         aria-hidden="true"
                       />
                     )}
-
                   </button>
-
                 </li>
               )
             })}
-
           </ul>
-
         ) : (
-
           <div className="add-inventory-product__empty">
+            <Search size={28} aria-hidden="true" />
 
-            <Search
-              size={28}
-              aria-hidden="true"
-            />
-
-            <strong>
-              No encontramos productos
-            </strong>
+            <strong>No encontramos productos</strong>
 
             <p>
-              Prueba con otro nombre,
-              categoría o código de barras.
+              Prueba con otro nombre, categoría
+              o código de barras.
             </p>
 
             <p>
               Los productos nuevos se crearán
               desde el módulo de catálogo.
             </p>
-
           </div>
-
         )}
 
         {searchResults.length > 6 && (
@@ -660,9 +452,7 @@ export function AddInventoryProduct({
             size="sm"
             disabled={disabled}
             onClick={() =>
-              setShowAllResults(
-                (current) => !current,
-              )
+              setShowAllResults((current) => !current)
             }
           >
             {showAllResults
@@ -670,7 +460,6 @@ export function AddInventoryProduct({
               : `Ver los ${searchResults.length} resultados`}
           </Button>
         )}
-
       </section>
 
       {/* UNAVAILABLE SELECTION */}
@@ -680,14 +469,11 @@ export function AddInventoryProduct({
           className="add-inventory-product__notice add-inventory-product__notice--warning"
           role="alert"
         >
-          <CircleAlert
-            size={20}
-            aria-hidden="true"
-          />
+          <CircleAlert size={20} aria-hidden="true" />
 
           <p>
-            El producto seleccionado
-            ya no está disponible.
+            El producto seleccionado ya no
+            está disponible.
           </p>
         </div>
       )}
@@ -696,28 +482,17 @@ export function AddInventoryProduct({
 
       {selectedProduct && (
         <>
-
           <section className="add-inventory-product__selected">
-
             <div className="add-inventory-product__selected-heading">
-
-              <LibraryBig
-                size={21}
-                aria-hidden="true"
-              />
+              <LibraryBig size={21} aria-hidden="true" />
 
               <div>
-
                 <strong>
                   {selectedProduct.product.name}
                 </strong>
 
-                <span>
-                  Producto del catálogo
-                </span>
-
+                <span>Producto del catálogo</span>
               </div>
-
             </div>
 
             <Button
@@ -725,55 +500,36 @@ export function AddInventoryProduct({
               variant="ghost"
               size="sm"
               disabled={disabled}
-              onClick={() =>
-                setSelectedProductId(null)
-              }
+              onClick={() => setSelectedProductId(null)}
             >
               Cambiar
             </Button>
-
           </section>
 
           {alreadyExists ? (
-
             <div
               className="add-inventory-product__notice add-inventory-product__notice--warning"
               role="status"
             >
-
-              <CircleAlert
-                size={21}
-                aria-hidden="true"
-              />
+              <CircleAlert size={21} aria-hidden="true" />
 
               <div>
-                <strong>
-                  Este producto ya existe
-                </strong>
+                <strong>Este producto ya existe</strong>
 
                 <p>
-                  Utiliza su tarjeta en la
-                  despensa para registrar
-                  nuevas existencias.
+                  Utiliza su tarjeta en la despensa
+                  para registrar nuevas existencias.
                 </p>
               </div>
-
             </div>
-
           ) : (
-
             <>
-
               {/* STOCK CONFIGURATION */}
 
               <fieldset className="add-inventory-product__fieldset">
-
-                <legend>
-                  Configurar existencias
-                </legend>
+                <legend>Configurar existencias</legend>
 
                 <div className="add-inventory-product__stock-fields">
-
                   <Input
                     id={stockId}
                     label="Stock inicial"
@@ -781,9 +537,7 @@ export function AddInventoryProduct({
                     inputMode="numeric"
                     value={stock}
                     onChange={(event) =>
-                      setStock(
-                        event.target.value,
-                      )
+                      setStock(event.target.value)
                     }
                     helperText={
                       getProductUnitLabel(
@@ -808,9 +562,7 @@ export function AddInventoryProduct({
                     inputMode="numeric"
                     value={minStock}
                     onChange={(event) =>
-                      setMinStock(
-                        event.target.value,
-                      )
+                      setMinStock(event.target.value)
                     }
                     helperText={
                       getProductUnitLabel(
@@ -827,73 +579,16 @@ export function AddInventoryProduct({
                     required
                     fullWidth
                   />
-
                 </div>
-
               </fieldset>
 
-              {/* LOCATION */}
+              {/* SHARED STORAGE LOCATION PICKER */}
 
-              <fieldset className="add-inventory-product__fieldset">
-
-                <legend>
-                  Ubicación
-                </legend>
-
-                <div
-                  className="add-inventory-product__locations"
-                  role="group"
-                  aria-label="Ubicación del producto"
-                >
-
-                  {locationOptions.map((option) => {
-                    const LocationIcon =
-                      option.icon
-
-                    const selected =
-                      location === option.value
-
-                    return (
-                      <button
-                        key={
-                          option.value ??
-                          'unassigned'
-                        }
-                        type="button"
-                        className={[
-                          'add-inventory-product__location',
-
-                          selected &&
-                            'add-inventory-product__location--selected',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        aria-pressed={selected}
-                        disabled={disabled}
-                        onClick={() =>
-                          setLocation(
-                            option.value,
-                          )
-                        }
-                      >
-
-                        <LocationIcon
-                          size={21}
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-
-                        <span>
-                          {option.label}
-                        </span>
-
-                      </button>
-                    )
-                  })}
-
-                </div>
-
-              </fieldset>
+              <StorageLocationPicker
+                value={location}
+                onChange={setLocation}
+                disabled={disabled}
+              />
 
               {/* INITIAL STOCK PREVIEW */}
 
@@ -903,18 +598,11 @@ export function AddInventoryProduct({
                   aria-label="Estado inicial del producto"
                   aria-live="polite"
                 >
-
-                  <h3>
-                    Estado inicial
-                  </h3>
+                  <h3>Estado inicial</h3>
 
                   <dl className="add-inventory-product__preview-values">
-
                     <div>
-
-                      <dt>
-                        Stock inicial
-                      </dt>
+                      <dt>Stock inicial</dt>
 
                       <dd>
                         {formatProductQuantity(
@@ -923,14 +611,10 @@ export function AddInventoryProduct({
                           true,
                         )}
                       </dd>
-
                     </div>
 
                     <div>
-
-                      <dt>
-                        Stock mínimo
-                      </dt>
+                      <dt>Stock mínimo</dt>
 
                       <dd>
                         {formatProductQuantity(
@@ -939,9 +623,7 @@ export function AddInventoryProduct({
                           true,
                         )}
                       </dd>
-
                     </div>
-
                   </dl>
 
                   <Badge
@@ -966,21 +648,16 @@ export function AddInventoryProduct({
                       ? 'Se registrará un movimiento de stock inicial.'
                       : 'El producto se añadirá sin generar un movimiento de cantidad cero.'}
                   </p>
-
                 </section>
               )}
-
             </>
-
           )}
-
         </>
       )}
 
       {/* FORM ACTIONS */}
 
       <footer className="add-inventory-product__actions">
-
         <Button
           type="button"
           variant="secondary"
@@ -993,14 +670,11 @@ export function AddInventoryProduct({
         <Button
           type="submit"
           variant="primary"
-          leftIcon={
-            <PackagePlus size={19} />
-          }
+          leftIcon={<PackagePlus size={19} />}
           disabled={!isValid}
         >
           Añadir a la despensa
         </Button>
-
       </footer>
 
     </form>

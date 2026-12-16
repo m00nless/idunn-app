@@ -1,9 +1,5 @@
 
-import {
-  useId,
-  useState,
-} from 'react'
-
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import {
@@ -46,96 +42,55 @@ import {
 
 import './EditInventoryProduct.css'
 
-/* ========================================
-   COMPONENT PROPS
-   ======================================== */
+/* COMPONENT PROPS */
 
 export interface EditInventoryProductProps {
   item: InventoryItemData
-
-  onSubmit: (
-    changes: InventoryItemChanges,
-  ) => void
-
+  onSubmit: (changes: InventoryItemChanges) => void
   onCancel: () => void
-
   disabled?: boolean
-
   className?: string
 }
 
-/* ========================================
-   QUICK MINIMUM VALUES
-   ======================================== */
+const quickMinimums = [0, 1, 3, 5, 10] as const
 
-const quickMinimums = [
-  0,
-  1,
-  3,
-  5,
-  10,
-] as const
-
-/* ========================================
-   EDIT INVENTORY PRODUCT
-   ======================================== */
+/* EDIT INVENTORY PRODUCT */
 
 export function EditInventoryProduct({
   item,
-
   onSubmit,
   onCancel,
-
   disabled = false,
-
   className = '',
 }: EditInventoryProductProps) {
   const generatedId = useId()
+  const minimumId = `${generatedId}-minimum`
 
-  const minimumId =
-    `${generatedId}-minimum`
+  /* FORM STATE */
 
-  /* ========================================
-     FORM STATE
-     ======================================== */
-
-  const [minStock, setMinStock] =
-    useState(
-      String(item.minStock),
-    )
+  const [minStock, setMinStock] = useState(
+    String(item.minStock),
+  )
 
   const [location, setLocation] =
-    useState<StorageLocation | null>(
-      item.location,
-    )
+    useState<StorageLocation | null>(item.location)
 
-  /* ========================================
-     PRODUCT DATA
-     ======================================== */
+  /* PRODUCT DATA */
 
   const { product, stock } = item
 
-  const isArchived =
-    product.archivedAt !== null
+  const isArchived = product.archivedAt !== null
+  const controlsDisabled = disabled || isArchived
 
-  const controlsDisabled =
-    disabled || isArchived
+  const unitLabel = getProductUnitLabel(
+    product.unit,
+    2,
+  )
 
-  const unitLabel =
-    getProductUnitLabel(
-      product.unit,
-      2,
-    )
+  /* VALIDATION */
 
-  /* ========================================
-     MINIMUM VALIDATION
-     ======================================== */
-
-  const trimmedMinimum =
-    minStock.trim()
-
-  const parsedMinimum =
-    Number(trimmedMinimum)
+  const trimmedMinimum = minStock.trim()
+  const parsedMinimum = Number(trimmedMinimum)
 
   const minimumValid =
     /^\d+$/.test(trimmedMinimum) &&
@@ -153,30 +108,21 @@ export function EditInventoryProduct({
     minimumValid &&
     hasChanges
 
-  /* ========================================
-     PREVIEW INVENTORY ITEM
-     ======================================== */
+  /* CONFIGURATION PREVIEW */
 
   const previewItem: InventoryItemData = {
     ...item,
-
-    minStock:
-      minimumValid
-        ? parsedMinimum
-        : item.minStock,
-
+    minStock: minimumValid
+      ? parsedMinimum
+      : item.minStock,
     location,
   }
 
   const previewStatus =
-    getInventoryStockStatus(
-      previewItem,
-    )
+    getInventoryStockStatus(previewItem)
 
   const previewLowStock =
-    isInventoryLowStock(
-      previewItem,
-    )
+    isInventoryLowStock(previewItem)
 
   const previewPresentation = {
     empty: {
@@ -184,13 +130,11 @@ export function EditInventoryProduct({
       icon: PackageX,
       variant: 'danger',
     },
-
     low: {
       label: 'Stock bajo',
       icon: TriangleAlert,
       variant: 'warning',
     },
-
     sufficient: {
       label: 'Stock suficiente',
       icon: CircleCheck,
@@ -201,8 +145,7 @@ export function EditInventoryProduct({
   const presentation =
     previewPresentation[previewStatus]
 
-  const StatusIcon =
-    presentation.icon
+  const StatusIcon = presentation.icon
 
   const minimumDescription =
     parsedMinimum === 0
@@ -216,9 +159,7 @@ export function EditInventoryProduct({
           } para alcanzar el nuevo mínimo.`
         : 'Las existencias alcanzan el nuevo mínimo.'
 
-  /* ========================================
-     SUBMIT CONFIGURATION
-     ======================================== */
+  /* SUBMIT */
 
   function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -231,7 +172,6 @@ export function EditInventoryProduct({
 
     onSubmit({
       minStock: parsedMinimum,
-
       location,
     })
   }
@@ -239,13 +179,7 @@ export function EditInventoryProduct({
   const classes = [
     'edit-inventory-product',
     className,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  /* ========================================
-     RENDER COMPONENT
-     ======================================== */
+  ].filter(Boolean).join(' ')
 
   return (
     <form
@@ -260,34 +194,23 @@ export function EditInventoryProduct({
         className="edit-inventory-product__product"
         aria-label="Producto seleccionado"
       >
-
         <div className="edit-inventory-product__identity">
 
           <div
             className="edit-inventory-product__product-icon"
             aria-hidden="true"
           >
-            <Package
-              size={24}
-              strokeWidth={1.8}
-            />
+            <Package size={24} strokeWidth={1.8} />
           </div>
 
           <div className="edit-inventory-product__product-info">
-
-            <strong>
-              {product.name}
-            </strong>
+            <strong>{product.name}</strong>
 
             <span>
-              {item.categoryName ??
-                'Sin categoría'}
-
+              {item.categoryName ?? 'Sin categoría'}
               {' · '}
-
               {unitLabel}
             </span>
-
           </div>
 
           <LockKeyhole
@@ -295,17 +218,12 @@ export function EditInventoryProduct({
             size={18}
             aria-hidden="true"
           />
-
         </div>
 
         <div className="edit-inventory-product__current-stock">
-
           <div>
             <span>Stock actual</span>
-
-            <small>
-              No se modificará
-            </small>
+            <small>No se modificará</small>
           </div>
 
           <strong>
@@ -315,9 +233,7 @@ export function EditInventoryProduct({
               true,
             )}
           </strong>
-
         </div>
-
       </section>
 
       {/* ARCHIVED NOTICE */}
@@ -327,17 +243,12 @@ export function EditInventoryProduct({
           className="edit-inventory-product__notice"
           role="alert"
         >
-
-          <TriangleAlert
-            size={20}
-            aria-hidden="true"
-          />
+          <TriangleAlert size={20} aria-hidden="true" />
 
           <p>
             Este producto está archivado y
             no se puede modificar.
           </p>
-
         </div>
       )}
 
@@ -347,7 +258,6 @@ export function EditInventoryProduct({
         className="edit-inventory-product__minimum"
         aria-label="Configurar stock mínimo"
       >
-
         <Input
           id={minimumId}
           label={`Stock mínimo (${unitLabel})`}
@@ -356,9 +266,7 @@ export function EditInventoryProduct({
           autoComplete="off"
           value={minStock}
           onChange={(event) =>
-            setMinStock(
-              event.target.value,
-            )
+            setMinStock(event.target.value)
           }
           helperText="Utiliza 0 si no deseas exigir un mínimo."
           error={
@@ -376,43 +284,27 @@ export function EditInventoryProduct({
           role="group"
           aria-label="Valores rápidos de stock mínimo"
         >
-
-          <span>
-            Mínimo rápido
-          </span>
+          <span>Mínimo rápido</span>
 
           <div className="edit-inventory-product__quick-options">
-
             {quickMinimums.map((value) => (
               <button
                 key={value}
                 type="button"
                 className={[
                   'edit-inventory-product__quick-button',
-
                   minStock === String(value) &&
                     'edit-inventory-product__quick-button--selected',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                aria-pressed={
-                  minStock === String(value)
-                }
+                ].filter(Boolean).join(' ')}
+                aria-pressed={minStock === String(value)}
                 disabled={controlsDisabled}
-                onClick={() =>
-                  setMinStock(
-                    String(value),
-                  )
-                }
+                onClick={() => setMinStock(String(value))}
               >
                 {value}
               </button>
             ))}
-
           </div>
-
         </div>
-
       </section>
 
       {/* STORAGE LOCATION */}
@@ -431,20 +323,11 @@ export function EditInventoryProduct({
         aria-live="polite"
         aria-atomic="true"
       >
-
-        <h3>
-          Previsión de la configuración
-        </h3>
-
-        {/* MINIMUM COMPARISON */}
+        <h3>Previsión de la configuración</h3>
 
         <dl className="edit-inventory-product__comparison">
-
           <div>
-
-            <dt>
-              Mínimo anterior
-            </dt>
+            <dt>Mínimo anterior</dt>
 
             <dd>
               {formatProductQuantity(
@@ -453,7 +336,6 @@ export function EditInventoryProduct({
                 true,
               )}
             </dd>
-
           </div>
 
           <ArrowRight
@@ -463,10 +345,7 @@ export function EditInventoryProduct({
           />
 
           <div>
-
-            <dt>
-              Nuevo mínimo
-            </dt>
+            <dt>Nuevo mínimo</dt>
 
             <dd>
               {minimumValid
@@ -477,22 +356,14 @@ export function EditInventoryProduct({
                   )
                 : '—'}
             </dd>
-
           </div>
-
         </dl>
-
-        {/* RESULTING STOCK STATUS */}
 
         {minimumValid && (
           <>
-
             {parsedMinimum > 0 && (
               <ProgressBar
-                value={Math.min(
-                  stock,
-                  parsedMinimum,
-                )}
+                value={Math.min(stock, parsedMinimum)}
                 max={parsedMinimum}
                 size="sm"
                 variant={
@@ -503,9 +374,7 @@ export function EditInventoryProduct({
                     : 'success'
                 }
                 aria-label="Cumplimiento del nuevo stock mínimo"
-                valueText={
-                  minimumDescription
-                }
+                valueText={minimumDescription}
               />
             )}
 
@@ -521,42 +390,25 @@ export function EditInventoryProduct({
               {presentation.label}
             </Badge>
 
-            <p>
-              {minimumDescription}
-            </p>
-
+            <p>{minimumDescription}</p>
           </>
         )}
 
-        {/* LOCATION COMPARISON */}
-
         {location !== item.location && (
           <div className="edit-inventory-product__location-change">
-
             <span>
-              {getStorageLocationLabel(
-                item.location,
-              )}
+              {getStorageLocationLabel(item.location)}
             </span>
 
-            <ArrowRight
-              size={16}
-              aria-hidden="true"
-            />
+            <ArrowRight size={16} aria-hidden="true" />
 
             <strong>
-              {getStorageLocationLabel(
-                location,
-              )}
+              {getStorageLocationLabel(location)}
             </strong>
-
           </div>
         )}
 
-        {/* DATA INTEGRITY */}
-
         <div className="edit-inventory-product__integrity">
-
           <ShieldCheck
             size={20}
             strokeWidth={1.8}
@@ -567,27 +419,22 @@ export function EditInventoryProduct({
             El stock actual y el historial de
             movimientos no se modificarán.
           </p>
-
         </div>
-
       </section>
 
       {/* UNSAVED CHANGES */}
 
       <p className="edit-inventory-product__change-status">
-
         {hasChanges
           ? 'Tienes cambios pendientes de guardar.'
           : minimumValid
             ? 'No hay cambios pendientes.'
             : 'Revisa los valores introducidos.'}
-
       </p>
 
       {/* FORM ACTIONS */}
 
       <footer className="edit-inventory-product__actions">
-
         <Button
           type="button"
           variant="secondary"
@@ -600,14 +447,11 @@ export function EditInventoryProduct({
         <Button
           type="submit"
           variant="primary"
-          leftIcon={
-            <Check size={18} />
-          }
+          leftIcon={<Check size={18} />}
           disabled={!canSubmit}
         >
           Guardar cambios
         </Button>
-
       </footer>
 
     </form>
