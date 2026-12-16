@@ -1,0 +1,350 @@
+
+/* ========================================
+   IDUNN - DIALOG
+   FOREST PREMIUM
+   ======================================== */
+
+.idunn-dialog {
+  position: fixed;
+
+  inset: 0;
+
+  width: calc(100% - 32px);
+  max-width: 560px;
+
+  max-height: calc(100dvh - 32px);
+
+  margin: auto;
+  padding: 0;
+
+  color: var(--color-text);
+
+  background-color:
+    var(--color-surface);
+
+  border: 1px solid
+    var(--color-border-strong);
+
+  border-radius:
+    var(--radius-dialog);
+
+  box-shadow: var(--shadow-lg);
+
+  overflow: hidden;
+
+  overscroll-behavior: contain;
+}
+
+/* ========================================
+   DIALOG SIZES
+   ======================================== */
+
+.idunn-dialog--sm {
+  max-width: 420px;
+}
+
+.idunn-dialog--md {
+  max-width: 560px;
+}
+
+.idunn-dialog--lg {
+  max-width: 800px;
+}
+
+/* ========================================
+   BACKDROP
+   ======================================== */
+
+.idunn-dialog::backdrop {
+  background-color:
+    rgb(5 18 12 / 72%);
+
+  backdrop-filter: blur(4px);
+}
+
+/* ========================================
+   CONTAINER
+   ======================================== */
+
+.idunn-dialog__container {
+  display: flex;
+  flex-direction: column;
+
+  max-height: calc(100dvh - 34px);
+
+  min-width: 0;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.idunn-dialog__header {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-3);
+
+  flex-shrink: 0;
+
+  min-width: 0;
+
+  padding: var(--space-5);
+
+  border-bottom: 1px solid
+    var(--color-border);
+}
+
+/* ========================================
+   HEADER ICON
+   ======================================== */
+
+.idunn-dialog__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  color: var(--color-action-text);
+
+  background-color:
+    var(--color-success-soft);
+
+  border-radius: 12px;
+}
+
+.idunn-dialog__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ========================================
+   HEADING
+   ======================================== */
+
+.idunn-dialog__heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  gap: var(--space-1);
+
+  min-width: 0;
+}
+
+.idunn-dialog__heading h2 {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.3;
+
+  overflow-wrap: anywhere;
+}
+
+.idunn-dialog__heading p {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+}
+
+/* ========================================
+   CLOSE BUTTON
+   ======================================== */
+
+.idunn-dialog__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  padding: 0;
+
+  color: var(--color-text-secondary);
+  background-color: transparent;
+
+  border: 1px solid transparent;
+
+  border-radius:
+    var(--radius-control);
+
+  cursor: pointer;
+}
+
+.idunn-dialog__close:disabled {
+  opacity: 0.5;
+
+  cursor: not-allowed;
+}
+
+/* ========================================
+   SCROLLABLE BODY
+   ======================================== */
+
+.idunn-dialog__body {
+  flex: 1;
+
+  min-height: 0;
+  min-width: 0;
+
+  padding: var(--space-5);
+
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+}
+
+/* ========================================
+   OPEN ANIMATION
+   ======================================== */
+
+.idunn-dialog[open] {
+  animation:
+    idunn-dialog-enter
+    180ms ease-out;
+}
+
+@keyframes idunn-dialog-enter {
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(10px)
+      scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      translateY(0)
+      scale(1);
+  }
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
+
+@media (hover: hover) {
+  .idunn-dialog__close:not(
+    :disabled
+  ):hover {
+    color: var(--color-text);
+
+    background-color:
+      var(--color-surface-hover);
+  }
+}
+
+/* ========================================
+   KEYBOARD FOCUS
+   ======================================== */
+
+.idunn-dialog__close:focus-visible {
+  outline: 3px solid
+    var(--color-focus);
+
+  outline-offset: -2px;
+}
+
+/* ========================================
+   MOBILE OPTIMIZATION
+   ======================================== */
+
+@media (max-width: 479px) {
+  .idunn-dialog {
+    width: calc(100% - 20px);
+
+    max-height:
+      calc(100dvh - 20px);
+  }
+
+  .idunn-dialog__container {
+    max-height:
+      calc(100dvh - 22px);
+  }
+
+  .idunn-dialog__header,
+  .idunn-dialog__body {
+    padding: var(--space-4);
+  }
+
+  .idunn-dialog__header {
+    gap: var(--space-2);
+  }
+
+  .idunn-dialog__icon {
+    width: 38px;
+    height: 38px;
+
+    border-radius: 10px;
+  }
+
+  .idunn-dialog__icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .idunn-dialog__heading h2 {
+    font-size: var(--font-size-base);
+  }
+
+  .idunn-dialog__heading p {
+    font-size: var(--font-size-xs);
+  }
+}
+
+/* ========================================
+   VERY SMALL SCREENS
+   ======================================== */
+
+@media (max-width: 340px) {
+  .idunn-dialog__icon {
+    display: none;
+  }
+
+  .idunn-dialog__header,
+  .idunn-dialog__body {
+    padding: var(--space-3);
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .idunn-dialog[open] {
+    animation: none;
+  }
+}
+
+/* ========================================
+   FORCED COLORS
+   ======================================== */
+
+@media (forced-colors: active) {
+  .idunn-dialog {
+    border-color: CanvasText;
+  }
+
+  .idunn-dialog__close {
+    border-color: ButtonText;
+  }
+}

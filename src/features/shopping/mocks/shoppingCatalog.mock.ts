@@ -3,132 +3,71 @@ import type {
   ShoppingCatalogProduct,
 } from '../types/shopping.types'
 
+import {
+  demoCatalog,
+} from '../../../shared/mocks/catalog.mock'
+
+import {
+  getProductUnitLabel,
+} from '../../../shared/constants/product.constants'
+
+import {
+  homeProductsMock,
+  INVENTORY_DEMO_HOME_ID,
+} from '../../inventory/mocks/inventory.mock'
+
+/* ========================================
+   IDUNN - SHOPPING CATALOG
+
+   Derived from the shared product catalog
+   and the initial household inventory.
+   ======================================== */
+
 export const shoppingCatalogMock:
-  ShoppingCatalogProduct[] = [
-    {
-      id: 'product-1',
-      name: 'Leche entera',
-      category: 'Lácteos',
-      unit: 'litros',
-      icon: 'milk',
+  ShoppingCatalogProduct[] = demoCatalog
+    .filter(
+      ({ product }) =>
+        product.archivedAt === null &&
+        (
+          product.homeId === null ||
+          product.homeId ===
+            INVENTORY_DEMO_HOME_ID
+        ),
+    )
+    .map((entry) => {
+      const { product } = entry
 
-      inventory: {
-        id: 'inventory-1',
-        currentStock: 1,
-        minimumStock: 3,
-      },
-    },
-    {
-      id: 'product-2',
-      name: 'Leche semidesnatada',
-      category: 'Lácteos',
-      unit: 'litros',
-      icon: 'milk',
+      const inventory = homeProductsMock.find(
+        (item) =>
+          item.productId === product.id &&
+          item.homeId === INVENTORY_DEMO_HOME_ID,
+      )
 
-      inventory: {
-        id: 'inventory-2',
-        currentStock: 4,
-        minimumStock: 2,
-      },
-    },
-    {
-      id: 'product-3',
-      name: 'Leche de avena',
-      category: 'Bebidas',
-      unit: 'litros',
-      icon: 'milk',
-    },
-    {
-      id: 'product-4',
-      name: 'Huevos',
-      category: 'Huevos',
-      unit: 'unidades',
-      icon: 'egg',
+      return {
+        id: product.id,
 
-      inventory: {
-        id: 'inventory-4',
-        currentStock: 2,
-        minimumStock: 6,
-      },
-    },
-    {
-      id: 'product-5',
-      name: 'Arroz',
-      category: 'Despensa',
-      unit: 'paquetes',
-      icon: 'wheat',
+        name: product.name,
 
-      inventory: {
-        id: 'inventory-5',
-        currentStock: 0,
-        minimumStock: 2,
-      },
-    },
-    {
-      id: 'product-6',
-      name: 'Pan integral',
-      category: 'Panadería',
-      unit: 'unidades',
-      icon: 'bread',
-    },
-    {
-      id: 'product-7',
-      name: 'Manzanas',
-      category: 'Fruta',
-      unit: 'unidades',
-      icon: 'apple',
+        category:
+          entry.categoryName ?? 'Sin categoría',
 
-      inventory: {
-        id: 'inventory-7',
-        currentStock: 4,
-        minimumStock: 3,
-      },
-    },
-    {
-      id: 'product-8',
-      name: 'Café molido',
-      category: 'Despensa',
-      unit: 'paquetes',
-      icon: 'package',
-    },
-    {
-      id: 'product-9',
-      name: 'Tomates',
-      category: 'Verduras',
-      unit: 'unidades',
-      icon: 'carrot',
+        unit: getProductUnitLabel(
+          product.unit,
+          2,
+        ),
 
-      inventory: {
-        id: 'inventory-9',
-        currentStock: 3,
-        minimumStock: 5,
-      },
-    },
-    {
-      id: 'product-10',
-      name: 'Zanahorias',
-      category: 'Verduras',
-      unit: 'unidades',
-      icon: 'carrot',
-    },
-    {
-      id: 'product-11',
-      name: 'Pasta integral',
-      category: 'Despensa',
-      unit: 'paquetes',
-      icon: 'wheat',
-    },
-    {
-      id: 'product-12',
-      name: 'Yogur natural',
-      category: 'Lácteos',
-      unit: 'unidades',
-      icon: 'milk',
+        icon: entry.icon,
 
-      inventory: {
-        id: 'inventory-12',
-        currentStock: 0,
-        minimumStock: 4,
-      },
-    },
-  ]
+        ...(inventory
+          ? {
+              inventory: {
+                id: inventory.id,
+
+                currentStock: inventory.stock,
+
+                minimumStock: inventory.minStock,
+              },
+            }
+          : {}),
+      }
+    })

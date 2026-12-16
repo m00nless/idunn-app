@@ -18,7 +18,7 @@ import {
   getLowStockCount,
 } from '../utils/dashboard.utils'
 
-import './DashboardPage.css'
+import "./DashBoardPage.css";
 
 export function DashboardPage() {
   const dashboard = dashboardMock

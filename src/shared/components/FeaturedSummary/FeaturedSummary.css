@@ -1,0 +1,726 @@
+
+/* ========================================
+   IDUNN - FEATURED SUMMARY
+   FOREST PREMIUM COMPACT
+   ======================================== */
+
+.featured-summary {
+  --summary-artwork-size: 96px;
+
+  --summary-metric-neutral-bg: #e9eddd;
+  --summary-metric-neutral-text: #354c3d;
+
+  --summary-metric-success-bg: #c6d9bf;
+  --summary-metric-success-text: #1b603f;
+
+  --summary-metric-warning-bg: #eee3bf;
+  --summary-metric-warning-text: #795615;
+
+  --summary-metric-danger-bg: #f1d2c5;
+  --summary-metric-danger-text: #9c3022;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-4);
+
+  width: 100%;
+  min-width: 0;
+
+  color: var(--color-featured-text);
+  background-color: var(--color-featured);
+
+  container-name: featured-summary;
+  container-type: inline-size;
+}
+
+/* ========================================
+   SUMMARY HEADER
+
+   Keep illustration on the right.
+   ======================================== */
+
+.featured-summary__header {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--summary-artwork-size);
+
+  align-items: center;
+
+  gap: var(--space-3);
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* ========================================
+   INTRODUCTION
+   ======================================== */
+
+.featured-summary__intro {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+/* ========================================
+   EYEBROW
+   ======================================== */
+
+.featured-summary__eyebrow {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+
+  line-height: 1.5;
+
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.featured-summary__eyebrow-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  color: var(--color-featured-accent);
+}
+
+.featured-summary__eyebrow-icon svg {
+  width: 16px;
+  height: 16px;
+
+  flex-shrink: 0;
+}
+
+.featured-summary__eyebrow > span:last-child {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   HEADING
+   ======================================== */
+
+.featured-summary__heading {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.featured-summary__heading h2 {
+  margin: 0;
+
+  color: var(--color-featured-text);
+
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-bold);
+
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+
+  overflow-wrap: anywhere;
+}
+
+.featured-summary__heading p {
+  max-width: 52ch;
+
+  margin: 0;
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-sm);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   HOME CONTEXT
+   ======================================== */
+
+.featured-summary__context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+}
+
+.featured-summary__context svg {
+  width: 16px;
+  height: 16px;
+
+  flex-shrink: 0;
+
+  color: var(--color-featured-accent);
+}
+
+.featured-summary__context span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   BRAND ARTWORK
+
+   Decorative and non-interactive.
+   ======================================== */
+
+.featured-summary__artwork {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: var(--summary-artwork-size);
+  max-width: 100%;
+
+  aspect-ratio: 1;
+
+  justify-self: end;
+
+  flex-shrink: 0;
+
+  isolation: isolate;
+}
+
+/* ========================================
+   DECORATIVE RINGS
+   ======================================== */
+
+.featured-summary__rings {
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: visible;
+
+  pointer-events: none;
+}
+
+.featured-summary__ring-progress {
+  transition:
+    stroke-dashoffset 450ms ease,
+    opacity var(--transition-fast);
+}
+
+/* ========================================
+   BRAND TILE
+   ======================================== */
+
+.featured-summary__brand-tile {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 64%;
+  aspect-ratio: 1;
+
+  color: var(--color-leaf);
+  background-color: var(--color-forest);
+
+  border: 1px solid var(--color-dark-border);
+  border-radius: 27%;
+
+  box-shadow:
+    0 4px 0 rgb(14 42 32 / 12%),
+    0 6px 12px rgb(14 42 32 / 12%);
+}
+
+.featured-summary__brand-tile::before {
+  position: absolute;
+
+  inset: 5px;
+
+  border: 1px solid var(--color-dark-border);
+  border-radius: 23%;
+
+  content: '';
+
+  pointer-events: none;
+}
+
+.featured-summary__brand-tile > svg {
+  position: relative;
+
+  width: 58%;
+  height: 58%;
+
+  flex-shrink: 0;
+}
+
+.featured-summary__brand-tile
+.featured-summary__pantry {
+  width: 66%;
+  height: 66%;
+}
+
+/* ========================================
+   METRICS
+   ======================================== */
+
+.featured-summary__metrics {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      auto-fit,
+      minmax(min(72px, 100%), 1fr)
+    );
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  margin: 0;
+  padding: var(--space-4) 0 0;
+
+  border-top: 1px solid
+    var(--color-featured-border);
+}
+
+/* ========================================
+   METRIC CARD
+   ======================================== */
+
+.featured-summary__metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  padding: var(--space-3);
+
+  color: var(--summary-metric-neutral-text);
+  background-color: var(--summary-metric-neutral-bg);
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+/* ========================================
+   METRIC ICON
+   ======================================== */
+
+.featured-summary__metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+}
+
+.featured-summary__metric-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ========================================
+   METRIC VALUE
+   ======================================== */
+
+.featured-summary__metric dd {
+  order: 1;
+
+  max-width: 100%;
+
+  margin: 0;
+
+  color: var(--color-featured-text);
+
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+
+  line-height: var(--line-height-tight);
+
+  letter-spacing: -0.025em;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   METRIC LABEL
+   ======================================== */
+
+.featured-summary__metric dt {
+  order: 2;
+
+  min-width: 0;
+
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+
+  line-height: var(--line-height-normal);
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   METRIC VARIANTS
+   ======================================== */
+
+.featured-summary__metric--neutral {
+  color: var(--summary-metric-neutral-text);
+  background-color: var(--summary-metric-neutral-bg);
+}
+
+.featured-summary__metric--success {
+  color: var(--summary-metric-success-text);
+  background-color: var(--summary-metric-success-bg);
+}
+
+.featured-summary__metric--warning {
+  color: var(--summary-metric-warning-text);
+  background-color: var(--summary-metric-warning-bg);
+}
+
+.featured-summary__metric--danger {
+  color: var(--summary-metric-danger-text);
+  background-color: var(--summary-metric-danger-bg);
+}
+
+/* ========================================
+   PROGRESS SECTION
+   ======================================== */
+
+.featured-summary__progress {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.featured-summary__footer {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  color: var(--color-featured-text-secondary);
+
+  font-size: var(--font-size-xs);
+
+  line-height: var(--line-height-normal);
+}
+
+.featured-summary__footer svg {
+  width: 17px;
+  height: 17px;
+
+  flex-shrink: 0;
+
+  color: var(--color-featured-accent);
+}
+
+.featured-summary__footer p {
+  min-width: 0;
+
+  margin: 0;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ACTIONS
+   ======================================== */
+
+.featured-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+.featured-summary__actions > a,
+.featured-summary__actions > button {
+  width: 100%;
+}
+
+/* ========================================
+   SMALL CONTAINER
+
+   Maintain side-by-side composition
+   on narrow mobile screens.
+   ======================================== */
+
+@container featured-summary (max-width: 300px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      76px;
+
+    gap: var(--space-2);
+  }
+
+  .featured-summary__artwork {
+    width: 76px;
+  }
+
+  .featured-summary__intro {
+    gap: var(--space-2);
+  }
+
+  .featured-summary__heading h2 {
+    font-size: 1.375rem;
+  }
+
+  .featured-summary__heading p {
+    font-size: var(--font-size-xs);
+  }
+
+  .featured-summary__eyebrow {
+    gap: var(--space-1);
+
+    letter-spacing: 0.025em;
+  }
+
+  .featured-summary__metrics {
+    gap: var(--space-1);
+
+    padding-top: var(--space-3);
+  }
+
+  .featured-summary__metric {
+    padding: var(--space-2);
+
+    gap: var(--space-1);
+  }
+
+  .featured-summary__metric-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* ========================================
+   EXTRA NARROW CONTAINER
+   ======================================== */
+
+@container featured-summary (max-width: 220px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .featured-summary__artwork {
+    display: none;
+  }
+
+  .featured-summary__metrics {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ========================================
+   MEDIUM CONTAINER
+   ======================================== */
+
+@container featured-summary (min-width: 460px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      128px;
+
+    gap: var(--space-5);
+  }
+
+  .featured-summary__artwork {
+    width: 128px;
+  }
+
+  .featured-summary__heading h2 {
+    font-size: 1.875rem;
+  }
+
+  .featured-summary__metric {
+    padding: var(--space-4);
+  }
+
+  .featured-summary__metric dd {
+    font-size: var(--font-size-2xl);
+  }
+
+  .featured-summary__actions > a,
+  .featured-summary__actions > button {
+    width: auto;
+  }
+}
+
+/* ========================================
+   TABLET CONTAINER
+   ======================================== */
+
+@container featured-summary (min-width: 640px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      148px;
+
+    gap: var(--space-6);
+  }
+
+  .featured-summary__artwork {
+    width: 148px;
+  }
+
+  .featured-summary__intro {
+    gap: var(--space-4);
+  }
+
+  .featured-summary__heading h2 {
+    font-size: 2.25rem;
+  }
+
+  .featured-summary__heading p {
+    font-size: var(--font-size-base);
+  }
+
+  .featured-summary__context,
+  .featured-summary__footer {
+    font-size: var(--font-size-sm);
+  }
+
+  .featured-summary__metrics {
+    gap: var(--space-3);
+  }
+
+  .featured-summary__metric dt {
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* ========================================
+   DESKTOP CONTAINER
+   ======================================== */
+
+@container featured-summary (min-width: 900px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      160px;
+
+    gap: var(--space-8);
+  }
+
+  .featured-summary__artwork {
+    width: 160px;
+  }
+
+  .featured-summary__heading h2 {
+    font-size: 2.5rem;
+  }
+
+  .featured-summary__metric {
+    padding: var(--space-4)
+      var(--space-5);
+  }
+
+  .featured-summary__metric dd {
+    font-size: 2.125rem;
+  }
+}
+
+/* ========================================
+   LARGE DESKTOP CONTAINER
+   ======================================== */
+
+@container featured-summary (min-width: 1200px) {
+  .featured-summary__header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      176px;
+  }
+
+  .featured-summary__artwork {
+    width: 176px;
+  }
+
+  .featured-summary__heading h2 {
+    font-size: 2.75rem;
+  }
+
+  .featured-summary__metrics {
+    gap: var(--space-4);
+  }
+}
+
+/* ========================================
+   FORCED COLORS
+   ======================================== */
+
+@media (forced-colors: active) {
+  .featured-summary__metric {
+    border-color: CanvasText;
+  }
+
+  .featured-summary__brand-tile {
+    border-color: CanvasText;
+  }
+
+  .featured-summary__ring-progress {
+    stroke: Highlight;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-summary__ring-progress {
+    transition: none;
+  }
+}
