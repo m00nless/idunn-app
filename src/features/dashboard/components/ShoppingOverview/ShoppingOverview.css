@@ -1,505 +1,92 @@
 
 /* ========================================
-   SHOPPING OVERVIEW - FOREST PREMIUM
+   IDUNN - SHOPPING OVERVIEW
+   FOREST PREMIUM COMPACT
    ======================================== */
 
 .shopping-overview {
-  --overview-brand-size: 112px;
-
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-6);
-
-  min-width: 0;
-
-  color: var(--color-featured-text);
-  background-color: var(--color-featured);
-}
-
-/* ========================================
-   MAIN BODY
-   ======================================== */
-
-.shopping-overview__body {
-  display: grid;
-
-  grid-template-columns: minmax(0, 1fr);
-
-  align-items: center;
-
-  gap: var(--space-5);
-
   min-width: 0;
 }
 
 /* ========================================
-   CONTENT
+   SHOPPING CTA
    ======================================== */
 
-.shopping-overview__content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-
-  gap: var(--space-3);
-
-  min-width: 0;
-}
-
-/* ========================================
-   EYEBROW
-   ======================================== */
-
-.shopping-overview__eyebrow {
-  display: inline-flex;
-  align-items: center;
-
-  gap: var(--space-2);
-
-  color: var(--color-featured-text-secondary);
-
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-
-  line-height: var(--line-height-normal);
-  letter-spacing: 0.1em;
-
-  text-transform: uppercase;
-}
-
-.shopping-overview__eyebrow svg {
-  flex-shrink: 0;
-}
-
-/* ========================================
-   TITLE
-   ======================================== */
-
-.shopping-overview__title {
-  margin: 0;
-
-  color: var(--color-featured-text);
-
-  font-size: clamp(
-    1.75rem,
-    4vw,
-    2.75rem
-  );
-
-  font-weight: var(--font-weight-bold);
-
-  line-height: var(--line-height-tight);
-  letter-spacing: -0.045em;
-
-  font-variant-numeric: tabular-nums;
-
-  overflow-wrap: anywhere;
-}
-
-/* ========================================
-   DESCRIPTION
-   ======================================== */
-
-.shopping-overview__description {
-  max-width: 52ch;
-
-  margin: 0;
-
-  color: var(--color-featured-text-secondary);
-
-  font-size: var(--font-size-sm);
-
-  line-height: var(--line-height-normal);
-}
-
-/* ========================================
-   ACTION LINK
-   ======================================== */
-
-.shopping-overview__action {
+.shopping-overview__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 
   gap: var(--space-3);
 
+  min-width: 0;
   min-height: var(--control-height);
-  max-width: 100%;
 
-  margin-top: var(--space-2);
-
-  padding: var(--space-3) var(--space-4);
+  padding:
+    var(--space-3)
+    var(--space-4);
 
   color: var(--color-cream);
   background-color: var(--color-forest);
 
-  border: var(--border-width) solid transparent;
+  border: 1px solid var(--color-forest);
   border-radius: var(--radius-control);
 
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 
-  line-height: 1.4;
+  line-height: var(--line-height-normal);
 
   text-align: center;
   text-decoration: none;
 
   transition:
     background-color var(--transition-fast),
-    transform var(--transition-fast);
+    border-color var(--transition-fast);
 }
 
-.shopping-overview__action svg {
+.shopping-overview__cta span {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.shopping-overview__cta svg {
   flex-shrink: 0;
 
   color: var(--color-leaf);
-
-  transition:
-    transform var(--transition-fast);
 }
+
+.shopping-overview__cta:visited {
+  color: var(--color-cream);
+}
+
+/* ========================================
+   HOVER
+   ======================================== */
 
 @media (hover: hover) {
-  .shopping-overview__action:hover {
+  .shopping-overview__cta:hover {
     color: var(--color-cream);
+
     background-color: var(--color-dark-hover);
-  }
+    border-color: var(--color-dark-hover);
 
-  .shopping-overview__action:hover svg {
-    transform: translate(2px, -2px);
+    text-decoration: none;
   }
 }
 
-.shopping-overview__action:active {
-  transform: scale(0.98);
-}
+/* ========================================
+   KEYBOARD FOCUS
 
-.shopping-overview__action:focus-visible {
-  outline: 3px solid var(--color-forest);
+   Dark outline against olive background.
+   ======================================== */
+
+.shopping-overview__cta:focus-visible {
+  outline: 3px solid
+    var(--color-featured-accent);
+
   outline-offset: 3px;
-}
-
-/* ========================================
-   IDUNN BRAND
-   ======================================== */
-
-.shopping-overview__brand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  gap: var(--space-2);
-
-  user-select: none;
-}
-
-.shopping-overview__brand-art {
-  position: relative;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: calc(
-    var(--overview-brand-size) + 56px
-  );
-
-  height: calc(
-    var(--overview-brand-size) + 56px
-  );
-
-  max-width: 100%;
-}
-
-/* ========================================
-   DECORATIVE RINGS
-   ======================================== */
-
-.shopping-overview__ring {
-  position: absolute;
-
-  border: 1px solid rgb(14 42 32 / 10%);
-  border-radius: 50%;
-
-  pointer-events: none;
-}
-
-.shopping-overview__ring--outer {
-  inset: 0;
-
-  border-color: rgb(14 42 32 / 7%);
-}
-
-.shopping-overview__ring--inner {
-  inset: 12px;
-}
-
-/* ========================================
-   GOLDEN DETAIL
-   ======================================== */
-
-.shopping-overview__brand-dot {
-  position: absolute;
-
-  top: 16%;
-  right: 12%;
-
-  width: 8px;
-  height: 8px;
-
-  background-color: var(--color-gold);
-
-  border-radius: 50%;
-}
-
-/* ========================================
-   BRAND TILE
-   ======================================== */
-
-.shopping-overview__brand-tile {
-  position: relative;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: var(--overview-brand-size);
-  height: var(--overview-brand-size);
-
-  color: var(--color-leaf);
-  background-color: var(--color-forest);
-
-  border: 1px solid var(--color-dark-border);
-  border-radius: 28%;
-
-  box-shadow:
-    0 8px 0 rgb(14 42 32 / 9%),
-    0 12px 24px rgb(14 42 32 / 10%);
-}
-
-.shopping-overview__brand-tile::before {
-  position: absolute;
-
-  inset: 5px;
-
-  content: '';
-
-  border: 1px solid var(--color-dark-border);
-  border-radius: inherit;
-
-  pointer-events: none;
-}
-
-/* ========================================
-   SPROUT ICON
-   ======================================== */
-
-.shopping-overview__brand-icon {
-  width: 58%;
-  height: 58%;
-
-  flex-shrink: 0;
-}
-
-/* ========================================
-   BRAND NAME
-   ======================================== */
-
-.shopping-overview__brand-name {
-  color: var(--color-featured-text-secondary);
-
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-
-  letter-spacing: 0.3em;
-
-  text-transform: uppercase;
-}
-
-/* ========================================
-   PROGRESS BLOCK
-   ======================================== */
-
-.shopping-overview__progress {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-3);
-
-  min-width: 0;
-}
-
-/* ========================================
-   PROGRESS HEADER
-   ======================================== */
-
-.shopping-overview__progress-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: var(--space-3);
-}
-
-.shopping-overview__progress-label {
-  color: var(--color-featured-text-secondary);
-
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.shopping-overview__progress-value {
-  flex-shrink: 0;
-
-  color: var(--color-featured-text);
-
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-
-  font-variant-numeric: tabular-nums;
-}
-
-/* ========================================
-   PROGRESS TRACK
-   ======================================== */
-
-.shopping-overview__progress-track {
-  width: 100%;
-  height: 8px;
-
-  overflow: hidden;
-
-  background-color: var(--color-featured-border);
-
-  border-radius: var(--radius-full);
-}
-
-/* ========================================
-   PROGRESS FILL
-   ======================================== */
-
-.shopping-overview__progress-fill {
-  display: block;
-
-  height: 100%;
-
-  background-color: var(--color-featured-accent);
-
-  border-radius: inherit;
-
-  transition:
-    width var(--transition-normal);
-}
-
-/* ========================================
-   PROGRESS FOOTER
-   ======================================== */
-
-.shopping-overview__progress-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: var(--space-2);
-
-  color: var(--color-featured-text-secondary);
-
-  font-size: var(--font-size-xs);
-}
-
-/* ========================================
-   SUMMARY
-   ======================================== */
-
-.shopping-overview__summary {
-  margin: 0;
-
-  font-size: inherit;
-}
-
-/* ========================================
-   COMPLETED ITEMS
-   ======================================== */
-
-.shopping-overview__completed {
-  display: inline-flex;
-  align-items: center;
-
-  gap: var(--space-1);
-}
-
-.shopping-overview__completed svg {
-  flex-shrink: 0;
-
-  color: var(--color-featured-accent);
-}
-
-/* ========================================
-   LARGE MOBILE
-   ======================================== */
-
-@media (min-width: 480px) {
-  .shopping-overview__body {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-
-/* ========================================
-   TABLET
-   ======================================== */
-
-@media (min-width: 640px) {
-  .shopping-overview {
-    --overview-brand-size: 132px;
-
-    gap: var(--space-8);
-  }
-
-  .shopping-overview__body {
-    gap: var(--space-8);
-  }
-
-  .shopping-overview__description {
-    font-size: var(--font-size-base);
-  }
-
-  .shopping-overview__progress-footer {
-    font-size: var(--font-size-sm);
-  }
-}
-
-/* ========================================
-   DESKTOP
-   ======================================== */
-
-@media (min-width: 1024px) {
-  .shopping-overview {
-    --overview-brand-size: 148px;
-  }
-
-  .shopping-overview__content {
-    gap: var(--space-4);
-  }
-
-  .shopping-overview__brand {
-    margin-inline: var(--space-6);
-  }
-}
-
-/* ========================================
-   LARGE DESKTOP
-   ======================================== */
-
-@media (min-width: 1280px) {
-  .shopping-overview {
-    --overview-brand-size: 164px;
-  }
-
-  .shopping-overview__brand {
-    margin-inline: var(--space-12);
-  }
 }
 
 /* ========================================
@@ -507,14 +94,7 @@
    ======================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .shopping-overview__action,
-  .shopping-overview__action svg,
-  .shopping-overview__progress-fill {
+  .shopping-overview__cta {
     transition: none;
-  }
-
-  .shopping-overview__action:active,
-  .shopping-overview__action:hover svg {
-    transform: none;
   }
 }

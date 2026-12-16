@@ -1,0 +1,46 @@
+
+/* ========================================
+   IDUNN - INVENTORY SUMMARY
+   FOREST PREMIUM COMPACT
+   ======================================== */
+
+.inventory-summary {
+  min-width: 0;
+}
+
+/* ========================================
+   BALANCED INVENTORY
+   ======================================== */
+
+.inventory-summary--balanced
+.featured-summary__brand-tile {
+  border-color: var(--color-featured-accent);
+
+  box-shadow:
+    0 4px 0 rgb(14 42 32 / 12%),
+    0 6px 16px rgb(27 96 63 / 18%);
+}
+
+/* ========================================
+   CRITICAL INVENTORY
+   ======================================== */
+
+.inventory-summary--critical
+.featured-summary__metric--warning {
+  border-color: #c9ab61;
+}
+
+.inventory-summary--critical
+.featured-summary__metric--danger {
+  border-color: #d7a28e;
+}
+
+/* ========================================
+   EMPTY INVENTORY
+   ======================================== */
+
+.inventory-summary--empty
+.featured-summary__brand-tile {
+  box-shadow:
+    0 4px 0 rgb(14 42 32 / 8%);
+}
