@@ -44,6 +44,7 @@ export interface InventoryListProps {
   onAdjustStock: (adjustment: StockAdjustment) => void
   onStockMovement: (item: InventoryItemData) => void
   onEdit: (item: InventoryItemData) => void
+  onHistory?: (item: InventoryItemData) => void
   className?: string
 }
 
@@ -92,6 +93,7 @@ export function InventoryList({
   onAdjustStock,
   onStockMovement,
   onEdit,
+  onHistory,
   className = '',
 }: InventoryListProps) {
   const generatedId = useId()
@@ -284,6 +286,7 @@ export function InventoryList({
                 onAdjustStock={onAdjustStock}
                 onStockMovement={onStockMovement}
                 onEdit={onEdit}
+                {...(onHistory ? { onHistory } : {})}
               />
             </li>
           ))}

@@ -1,8 +1,8 @@
-
 import { useState } from 'react'
 
 import {
   ArrowDownUp,
+  History,
   PackagePlus,
   RefreshCw,
   Settings2,
@@ -18,6 +18,7 @@ import { LocationSelector } from '../components/LocationSelector'
 import { InventoryFilters } from '../components/InventoryFilters'
 import { InventoryList } from '../components/InventoryList'
 import { StockMovementForm } from '../components/StockMovementForm'
+import { StockHistory } from '../components/StockHistory'
 import { EditInventoryProduct } from '../components/EditInventoryProduct'
 
 import {
@@ -86,6 +87,10 @@ type InventoryDialog =
       kind: 'edit'
       itemId: string
     }
+  | {
+      kind: 'history'
+      itemId: string
+    }
   | null
 
 interface InventoryDemoState {
@@ -150,6 +155,7 @@ export function InventoryPage() {
 
   const {
     items,
+    movements,
     error,
     dialog,
   } = demo
@@ -165,7 +171,8 @@ export function InventoryPage() {
 
   const dialogItemId =
     dialog?.kind === 'movement' ||
-    dialog?.kind === 'edit'
+    dialog?.kind === 'edit' ||
+    dialog?.kind === 'history'
       ? dialog.itemId
       : null
 
@@ -226,7 +233,7 @@ export function InventoryPage() {
   }
 
   function openProductDialog(
-    kind: 'movement' | 'edit',
+    kind: 'movement' | 'edit' | 'history',
     itemId: string,
   ) {
     setDemo((current) => {
@@ -238,7 +245,7 @@ export function InventoryPage() {
 
       if (
         !item ||
-        item.product.archivedAt !== null
+        (kind !== 'history' && item.product.archivedAt !== null)
       ) {
         return {
           ...current,
@@ -268,6 +275,12 @@ export function InventoryPage() {
     item: InventoryItemData,
   ) {
     openProductDialog('edit', item.id)
+  }
+
+  function openHistoryDialog(
+    item: InventoryItemData,
+  ) {
+    openProductDialog('history', item.id)
   }
 
   function closeDialog() {
@@ -705,6 +718,7 @@ export function InventoryPage() {
         onAdjustStock={handleAdjustStock}
         onStockMovement={openMovementDialog}
         onEdit={openEditDialog}
+        onHistory={openHistoryDialog}
       />
 
       {/* DEMONSTRATION FOOTER */}
@@ -787,6 +801,26 @@ export function InventoryPage() {
             item={selectedItem}
             onSubmit={handleEditProduct}
             onCancel={closeDialog}
+          />
+        </Dialog>
+      )}
+
+      {/* STOCK HISTORY DIALOG */}
+
+      {dialog?.kind === 'history' && selectedItem && (
+        <Dialog
+          open
+          title="Historial de movimientos"
+          description="Consulta las entradas y salidas de este producto."
+          icon={<History strokeWidth={1.8} />}
+          size="md"
+          onClose={closeDialog}
+        >
+          <StockHistory
+            key={selectedItem.id}
+            item={selectedItem}
+            movements={movements}
+            onClose={closeDialog}
           />
         </Dialog>
       )}
