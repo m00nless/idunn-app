@@ -2963,3 +2963,825 @@ describe('InventoryPage movement validation recovery', () => {
     ).toHaveLength(0)
   })
 })
+
+
+/* =========================================
+   BLOCK D.2.3
+   MOVEMENT CONFIRMATION AND INTEGRITY
+   ========================================= */
+
+/* =========================================
+   INCOMING MOVEMENT CONFIRMATION
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage incoming movement confirmation', () => {
+  it.each([
+    ['manual', '2', 3],
+    ['purchase', '5', 6],
+    ['adjustment', '3', 4],
+  ] as const)(
+    'should confirm an incoming %s movement',
+    async (reason, quantity, expectedStock) => {
+      const {
+        user,
+        initialState,
+      } = renderStockPage()
+
+      const original =
+        getInventoryProduct()
+
+      await openMovementDialog(user)
+
+      await selectMovementDirection(
+        user,
+        'in',
+      )
+
+      await changeMovementQuantity(
+        user,
+        quantity,
+      )
+
+      await selectMovementReason(
+        user,
+        reason,
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      expect(
+        getHomeDataState(),
+      ).toEqual(initialState)
+
+      await user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        screen.queryByRole('dialog'),
+      ).not.toBeInTheDocument()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(expectedStock)
+
+      const movements =
+        getNewMovements(initialState)
+
+      expect(movements).toHaveLength(1)
+
+      expect(movements[0]).toMatchObject({
+        homeProductId: original.id,
+        delta: Number(quantity),
+        stockAfter: expectedStock,
+        reason,
+        userId: null,
+      })
+    },
+  )
+})
+
+/* =========================================
+   OUTGOING MOVEMENT CONFIRMATION
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage outgoing movement confirmation', () => {
+  it.each([
+    ['manual', '2', 3],
+    ['consumption', '5', 0],
+    ['adjustment', '3', 2],
+  ] as const)(
+    'should confirm an outgoing %s movement',
+    async (reason, quantity, expectedStock) => {
+      const {
+        user,
+        initialState,
+      } = renderStockPage(
+        createStockFixture(5),
+      )
+
+      const original =
+        getInventoryProduct()
+
+      await openMovementDialog(user)
+
+      await selectMovementDirection(
+        user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        user,
+        quantity,
+      )
+
+      await selectMovementReason(
+        user,
+        reason,
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      expect(
+        getHomeDataState(),
+      ).toEqual(initialState)
+
+      await user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        screen.queryByRole('dialog'),
+      ).not.toBeInTheDocument()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(expectedStock)
+
+      const movements =
+        getNewMovements(initialState)
+
+      expect(movements).toHaveLength(1)
+
+      expect(movements[0]).toMatchObject({
+        homeProductId: original.id,
+        delta: -Number(quantity),
+        stockAfter: expectedStock,
+        reason,
+        userId: null,
+      })
+    },
+  )
+})
+
+/* =========================================
+   MOVEMENT REGISTRATION AND TRACEABILITY
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage confirmed movement traceability', () => {
+  it('should register exactly one movement for a confirmed quantity', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '10',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const state = getHomeDataState()
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    expect(
+      state.stockMovements,
+    ).toHaveLength(
+      initialState.stockMovements.length + 1,
+    )
+
+    expect(movements[0]).toMatchObject({
+      delta: 10,
+      stockAfter: 11,
+      reason: 'purchase',
+    })
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(11)
+  })
+
+  it('should register a unique identifier and consistent timestamps', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '4',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    const before = Date.now()
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const after = Date.now()
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    const product =
+      getInventoryProduct()
+
+    expect(movement.id).not.toBe('')
+
+    expect(
+      initialState.stockMovements.some(
+        (item) =>
+          item.id === movement.id,
+      ),
+    ).toBe(false)
+
+    const timestamp = Date.parse(
+      movement.createdAt,
+    )
+
+    expect(
+      Number.isFinite(timestamp),
+    ).toBe(true)
+
+    expect(timestamp)
+      .toBeGreaterThanOrEqual(before)
+
+    expect(timestamp)
+      .toBeLessThanOrEqual(after)
+
+    expect(product.updatedAt).toBe(
+      movement.createdAt,
+    )
+
+    expect(movement.homeProductId).toBe(
+      product.id,
+    )
+  })
+
+  it('should preserve previous movements after confirming a new movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const state = getHomeDataState()
+
+    const originalIds = new Set(
+      initialState.stockMovements.map(
+        (movement) => movement.id,
+      ),
+    )
+
+    const preservedMovements =
+      state.stockMovements.filter(
+        (movement) =>
+          originalIds.has(movement.id),
+      )
+
+    expect(preservedMovements).toEqual(
+      initialState.stockMovements,
+    )
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(1)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(3)
+  })
+
+  it('should register the latest stock balance for consecutive confirmed movements', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    const original =
+      getInventoryProduct()
+
+    // First movement: purchase +5.
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+
+    // Second movement: consumption -2.
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(4)
+
+    // Third movement: adjustment +3.
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    await selectMovementReason(
+      user,
+      'adjustment',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(7)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(3)
+
+    expect(movements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          homeProductId: original.id,
+          delta: 5,
+          stockAfter: 6,
+          reason: 'purchase',
+        }),
+        expect.objectContaining({
+          homeProductId: original.id,
+          delta: -2,
+          stockAfter: 4,
+          reason: 'consumption',
+        }),
+        expect.objectContaining({
+          homeProductId: original.id,
+          delta: 3,
+          stockAfter: 7,
+          reason: 'adjustment',
+        }),
+      ]),
+    )
+
+    const netChange = movements.reduce(
+      (total, movement) =>
+        total + movement.delta,
+      0,
+    )
+
+    expect(netChange).toBe(6)
+
+    expect(
+      original.stock + netChange,
+    ).toBe(
+      getInventoryProduct().stock,
+    )
+
+    expect(
+      new Set(
+        movements.map(
+          (movement) => movement.id,
+        ),
+      ).size,
+    ).toBe(3)
+  })
+})
+
+/* =========================================
+   USER INTERFACE SYNCHRONIZATION
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage confirmed movement interface', () => {
+  it('should update the stock card after confirming an incoming movement', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getStockProgress(),
+    ).toHaveAttribute(
+      'aria-valuetext',
+      'Stock actual: 6 litros. Mínimo: 3 litros.',
+    )
+
+    expect(
+      getIncreaseButton(),
+    ).toBeEnabled()
+
+    expect(
+      getDecreaseButton(),
+    ).toBeEnabled()
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+  })
+
+  it('should disable quick stock decrease after consuming all available stock', async () => {
+    const { user } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    await user.click(
+      getQuickQuantityButton('Máx.'),
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(0)
+
+    expect(
+      getDecreaseButton(),
+    ).toBeDisabled()
+
+    expect(
+      getIncreaseButton(),
+    ).toBeEnabled()
+
+    expect(
+      getStockProgress(),
+    ).toHaveAttribute(
+      'aria-valuetext',
+      'Stock actual: 0 litros. Mínimo: 3 litros.',
+    )
+  })
+
+  it('should reopen the movement form with updated stock and default configuration', async () => {
+    const { user } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+
+    await openMovementDialog(user)
+
+    expect(
+      getMovementDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('1')
+
+    expect(
+      getMovementReasonSelect(),
+    ).toHaveValue('manual')
+
+    expect(
+      getMovementPreviewValue('Actual'),
+    ).toHaveTextContent(/^6\s*L$/)
+
+    expect(
+      getMovementPreviewValue('Resultado'),
+    ).toHaveTextContent(/^7\s*L$/)
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+  })
+})
+
+/* =========================================
+   CANCELLATION AND SHARED STATE INTEGRITY
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage confirmed movement integrity', () => {
+  it('should preserve a confirmed movement when cancelling a subsequent operation', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    // Confirm the first movement.
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const confirmedState =
+      getHomeDataState()
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+
+    // Prepare and cancel a second movement.
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '4',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    await user.click(
+      getMovementCancelButton(),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(confirmedState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(1)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+  })
+
+  it('should preserve product configuration and unrelated inventory records', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    const original =
+      getInventoryProduct()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const state = getHomeDataState()
+
+    const updated =
+      getInventoryProduct()
+
+    expect(updated).toMatchObject({
+      id: original.id,
+      homeId: original.homeId,
+      productId: original.productId,
+      minStock: original.minStock,
+      location: original.location,
+      createdBy: original.createdBy,
+      stock: 6,
+    })
+
+    expect(
+      state.homeProducts,
+    ).toHaveLength(
+      initialState.homeProducts.length,
+    )
+
+    expect(
+      state.homeProducts.filter(
+        (item) =>
+          item.id !== original.id,
+      ),
+    ).toEqual(
+      initialState.homeProducts.filter(
+        (item) =>
+          item.id !== original.id,
+      ),
+    )
+
+    expect(
+      state.stockMovements.filter(
+        (movement) =>
+          movement.homeProductId !== original.id,
+      ),
+    ).toEqual(
+      initialState.stockMovements.filter(
+        (movement) =>
+          movement.homeProductId !== original.id,
+      ),
+    )
+  })
+
+  it('should preserve catalog, shopping data and purchase application records after confirming a purchase movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const state = getHomeDataState()
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(1)
+
+    expect(state.catalog).toEqual(
+      initialState.catalog,
+    )
+
+    expect(state.categories).toEqual(
+      initialState.categories,
+    )
+
+    expect(state.shoppingItems).toEqual(
+      initialState.shoppingItems,
+    )
+
+    expect(state.purchaseApplications).toEqual(
+      initialState.purchaseApplications,
+    )
+
+    expect(state.homeId).toBe(
+      initialState.homeId,
+    )
+
+    expect(state.demoVersion).toBe(
+      initialState.demoVersion,
+    )
+  })
+})
