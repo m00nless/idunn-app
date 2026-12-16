@@ -1,4 +1,6 @@
 
+import { useState } from 'react'
+
 import {
   ArrowDownUp,
   History,
@@ -11,6 +13,10 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
 import { Dialog } from '../../../shared/components/Dialog'
+
+import {
+  ResetDemoDialog,
+} from '../../../shared/components/ResetDemoDialog'
 
 import { InventorySummary } from '../components/InventorySummary'
 import { LocationSelector } from '../components/LocationSelector'
@@ -28,6 +34,7 @@ import './InventoryPage.css'
 /* =========================================
    INVENTORY PAGE
    FOREST PREMIUM
+   SHARED HOME STATE
    ========================================= */
 
 export function InventoryPage() {
@@ -60,6 +67,37 @@ export function InventoryPage() {
     handleStockMovementSubmit,
     resetDemo,
   } = useInventory()
+
+  /* =========================================
+     RESET CONFIRMATION
+     ========================================= */
+
+  const [
+    resetDialogOpen,
+    setResetDialogOpen,
+  ] = useState(false)
+
+  function openResetDialog() {
+    if (dialog !== null) {
+      return
+    }
+
+    setResetDialogOpen(true)
+  }
+
+  function closeResetDialog() {
+    setResetDialogOpen(false)
+  }
+
+  function handleConfirmReset() {
+    if (!resetDialogOpen) {
+      return
+    }
+
+    resetDemo()
+
+    setResetDialogOpen(false)
+  }
 
   /* =========================================
      DIALOG ERROR
@@ -164,7 +202,8 @@ export function InventoryPage() {
           type="button"
           variant="secondary"
           leftIcon={<RefreshCw size={17} />}
-          onClick={resetDemo}
+          onClick={openResetDialog}
+          disabled={dialog !== null}
         >
           Restablecer demostración
         </Button>
@@ -255,6 +294,16 @@ export function InventoryPage() {
             onClose={closeDialog}
           />
         </Dialog>
+      )}
+
+      {/* RESET DEMONSTRATION DIALOG */}
+
+      {resetDialogOpen && dialog === null && (
+        <ResetDemoDialog
+          open
+          onConfirm={handleConfirmReset}
+          onClose={closeResetDialog}
+        />
       )}
 
     </section>
