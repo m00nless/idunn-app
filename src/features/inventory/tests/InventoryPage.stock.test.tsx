@@ -1612,3 +1612,815 @@ describe('InventoryPage movement quick quantities', () => {
     ).toEqual(initialState)
   })
 })
+
+
+/* =========================================
+   BLOCK D.2.2
+   MOVEMENT VALIDATION AND STOCK PREVIEW
+   ========================================= */
+
+/* =========================================
+   VALIDATION AND PREVIEW HELPERS
+   ========================================= */
+
+async function changeMovementQuantity(
+  user: TestUser,
+  quantity: string,
+) {
+  const input = getMovementQuantityInput()
+
+  await user.clear(input)
+
+  if (quantity !== '') {
+    await user.type(input, quantity)
+  }
+}
+
+function getMovementPreview() {
+  return within(
+    getMovementDialog(),
+  ).getByRole('region', {
+    name: 'Previsión de existencias',
+  })
+}
+
+function getMovementPreviewValue(
+  label: 'Actual' | 'Movimiento' | 'Resultado',
+) {
+  const term = within(
+    getMovementPreview(),
+  ).getByText(label, {
+    exact: true,
+    selector: 'dt',
+  })
+
+  const value = term.nextElementSibling
+
+  if (!value || value.tagName !== 'DD') {
+    throw new Error(
+      `Preview value not found: ${label}`,
+    )
+  }
+
+  return value
+}
+
+function getMovementValidationAlert() {
+  return within(
+    getMovementDialog(),
+  ).getByRole('alert')
+}
+
+function expectUnavailableMovementResult() {
+  expect(
+    getMovementPreviewValue('Resultado'),
+  ).toHaveTextContent(/^—$/)
+
+  expect(
+    getMovementSubmitButton(),
+  ).toBeDisabled()
+}
+
+/* =========================================
+   BLOCK D.2.2
+   INVALID MOVEMENT QUANTITIES
+   8 TESTS
+   ========================================= */
+
+describe('InventoryPage movement quantity validation', () => {
+  it('should disable confirmation for an empty quantity without immediately displaying an error', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('')
+
+    expectUnavailableMovementResult()
+
+    expect(
+      within(
+        getMovementDialog(),
+      ).queryByRole('alert'),
+    ).not.toBeInTheDocument()
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it.each([
+    '0',
+    '-1',
+    '1.5',
+    '1,5',
+    'abc',
+    '1e3',
+  ])(
+    'should reject the invalid movement quantity "%s"',
+    async (quantity) => {
+      const {
+        user,
+        initialState,
+      } = renderStockPage()
+
+      await openMovementDialog(user)
+
+      await changeMovementQuantity(
+        user,
+        quantity,
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue(quantity)
+
+      expectUnavailableMovementResult()
+
+      expect(
+        getMovementValidationAlert(),
+      ).toHaveTextContent(
+        'Introduce una cantidad entera mayor que cero.',
+      )
+
+      expect(
+        getMovementPreviewValue(
+          'Movimiento',
+        ),
+      ).toHaveTextContent(/^—$/)
+
+      await user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        getHomeDataState(),
+      ).toEqual(initialState)
+
+      expect(
+        getMovementDialog(),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it('should reject a quantity exceeding the maximum permitted stock delta', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      String(MAX_INVENTORY_STOCK + 1),
+    )
+
+    expectUnavailableMovementResult()
+
+    expect(
+      getMovementValidationAlert(),
+    ).toHaveTextContent(
+      'La cantidad supera el máximo permitido.',
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^—$/)
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
+
+/* =========================================
+   BLOCK D.2.2
+   QUANTITY NORMALIZATION AND RECOVERY
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage movement quantity normalization', () => {
+  it('should accept a positive integer with leading zeros', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '005',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('005')
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^\+5 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^6 L$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should accept a valid integer surrounded by whitespace', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      ' 5 ',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue(' 5 ')
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^\+5 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^6 L$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should recover from an invalid quantity when a valid quantity is entered', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '-5',
+    )
+
+    expectUnavailableMovementResult()
+
+    expect(
+      getMovementValidationAlert(),
+    ).toBeInTheDocument()
+
+    await changeMovementQuantity(
+      user,
+      '4',
+    )
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      within(
+        getMovementDialog(),
+      ).queryByRole('alert'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^5 L$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
+
+/* =========================================
+   BLOCK D.2.2
+   MOVEMENT STOCK BOUNDARIES
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage movement stock boundaries', () => {
+  it('should reject an outgoing quantity exceeding the available stock', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(3),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '4',
+    )
+
+    expectUnavailableMovementResult()
+
+    expect(
+      getMovementValidationAlert(),
+    ).toBeInTheDocument()
+
+    expect(
+      getMovementPreviewValue(
+        'Actual',
+      ),
+    ).toHaveTextContent(/^3 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^−4 L$/)
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should reject an incoming quantity exceeding the remaining stock capacity', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(
+        MAX_INVENTORY_STOCK - 2,
+      ),
+    )
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    expectUnavailableMovementResult()
+
+    expect(
+      getMovementValidationAlert(),
+    ).toBeInTheDocument()
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^\+3 L$/)
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should accept an outgoing quantity equal to all available stock', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^0 L$/)
+
+    expect(
+      within(
+        getMovementPreview(),
+      ).getByText(
+        'Quedará agotado',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should accept an incoming quantity reaching the exact maximum stock value', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(
+        MAX_INVENTORY_STOCK - 2,
+      ),
+    )
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    const expectedStock =
+      new Intl.NumberFormat('es-ES')
+        .format(MAX_INVENTORY_STOCK)
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(
+      `${expectedStock} L`,
+    )
+
+    expect(
+      within(
+        getMovementDialog(),
+      ).queryByRole('alert'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
+
+/* =========================================
+   BLOCK D.2.2
+   RESULTING STOCK PREVIEW
+   5 TESTS
+   ========================================= */
+
+describe('InventoryPage movement stock preview', () => {
+  it('should calculate the incoming stock preview correctly', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Actual',
+      ),
+    ).toHaveTextContent(/^1 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^\+5 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^6 L$/)
+
+    expect(
+      within(
+        getMovementPreview(),
+      ).getByText(
+        'Stock suficiente',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMovementPreview(),
+      ).getByText(
+        'Las existencias alcanzarán el mínimo establecido.',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should calculate the outgoing stock preview correctly', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(8),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Actual',
+      ),
+    ).toHaveTextContent(/^8 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^−3 L$/)
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^5 L$/)
+
+    expect(
+      within(
+        getMovementPreview(),
+      ).getByText(
+        'Stock suficiente',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should display the low stock warning and remaining shortage', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    const preview = within(
+      getMovementPreview(),
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^2 L$/)
+
+    expect(
+      preview.getByText(
+        'Quedará bajo mínimos',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      preview.getByText(
+        'Faltarán 1 litro para alcanzar el mínimo.',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should recalculate the preview and validity when changing movement direction', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^3 L$/)
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getMovementQuantityInput(),
+    ).toHaveValue('2')
+
+    expect(
+      getMovementPreviewValue(
+        'Movimiento',
+      ),
+    ).toHaveTextContent(/^−2 L$/)
+
+    expectUnavailableMovementResult()
+
+    expect(
+      getMovementValidationAlert(),
+    ).toBeInTheDocument()
+
+    await selectMovementDirection(
+      user,
+      'in',
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^3 L$/)
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      within(
+        getMovementDialog(),
+      ).queryByRole('alert'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should display the correct preview for a product without a required minimum', async () => {
+    const fixture = createStockFixture(2)
+
+    const initialState: HomeDataState = {
+      ...fixture,
+
+      homeProducts:
+        fixture.homeProducts.map(
+          (item) =>
+            item.productId === MILK_PRODUCT_ID
+              ? {
+                  ...item,
+                  minStock: 0,
+                }
+              : item,
+        ),
+    }
+
+    const { user } = renderStockPage(
+      initialState,
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '1',
+    )
+
+    const preview = within(
+      getMovementPreview(),
+    )
+
+    expect(
+      getMovementPreviewValue(
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^1 L$/)
+
+    expect(
+      preview.getByText(
+        'Stock suficiente',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      preview.getByText(
+        'Este producto no tiene un mínimo exigido.',
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      preview.queryByText(
+        'Quedará bajo mínimos',
+      ),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getMovementSubmitButton(),
+    ).toBeEnabled()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+})
