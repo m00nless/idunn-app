@@ -77,6 +77,19 @@ export function InventoryPage() {
     setResetDialogOpen,
   ] = useState(false)
 
+  const [
+    resetDialogDemoVersion,
+    setResetDialogDemoVersion,
+  ] = useState(demoVersion)
+
+  if (
+    resetDialogDemoVersion !== demoVersion
+  ) {
+    setResetDialogDemoVersion(demoVersion)
+
+    setResetDialogOpen(false)
+  }
+
   function openResetDialog() {
     if (dialog !== null) {
       return
@@ -90,7 +103,10 @@ export function InventoryPage() {
   }
 
   function handleConfirmReset() {
-    if (!resetDialogOpen) {
+    if (
+      !resetDialogOpen ||
+      resetDialogDemoVersion !== demoVersion
+    ) {
       return
     }
 

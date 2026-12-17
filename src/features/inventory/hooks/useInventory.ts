@@ -140,11 +140,6 @@ export function useInventory() {
     createInterfaceState,
   )
 
-  const {
-    error,
-    dialog,
-  } = interfaceState
-
   /* =======================================
      LOCAL FILTERS
      ======================================= */
@@ -155,6 +150,35 @@ export function useInventory() {
   ] = useState<InventoryFilterValues>(
     createDefaultFilters,
   )
+
+  /* =======================================
+     DEMONSTRATION VERSION SYNCHRONIZATION
+     ======================================= */
+
+  const [
+    interfaceDemoVersion,
+    setInterfaceDemoVersion,
+  ] = useState(demoVersion)
+
+  const hasDemoVersionChanged =
+    interfaceDemoVersion !== demoVersion
+
+  if (hasDemoVersionChanged) {
+    setInterfaceDemoVersion(demoVersion)
+
+    setInterfaceState(
+      createInterfaceState(),
+    )
+
+    setFilters(
+      createDefaultFilters(),
+    )
+  }
+
+  const {
+    error,
+    dialog,
+  } = interfaceState
 
   /* =======================================
      INVENTORY SELECTORS
@@ -203,6 +227,23 @@ export function useInventory() {
             item.id === dialogItemId &&
             item.homeId === demoHomeId,
         )
+
+  /* =======================================
+     ORPHANED DIALOG PROTECTION
+     ======================================= */
+
+  if (
+    !hasDemoVersionChanged &&
+    dialogItemId !== null &&
+    !selectedItem
+  ) {
+    setInterfaceState({
+      error:
+        'El producto seleccionado ya no está disponible en la despensa.',
+
+      dialog: null,
+    })
+  }
 
   /* =======================================
      DERIVED DATA
@@ -524,15 +565,11 @@ export function useInventory() {
   function resetDemo() {
     const result = resetHomeDemo()
 
-    const success = handleMutationResult(
+    handleMutationResult(
       result,
 
       true,
     )
-
-    if (success) {
-      clearFilters()
-    }
   }
 
   /* =======================================

@@ -7363,3 +7363,502 @@ describe(
     })
   },
 )
+
+
+/* ========================================
+   BLOCK D.5.3
+   STALE STATE AND EXTERNAL RESET
+   ======================================== */
+
+function executeExternalReset(
+  page: ReturnType<
+    typeof renderReactiveStockPage
+  >,
+) {
+  act(() => {
+    const result =
+      page.home.result.current.resetDemo()
+
+    expect(result.status).toBe('success')
+  })
+}
+
+/* ========================================
+   EXTERNAL INVENTORY PRODUCT CREATION
+   ======================================== */
+
+function addExternalInventoryProduct(
+  page: ReturnType<
+    typeof renderReactiveStockPage
+  >,
+) {
+  act(() => {
+    const result =
+      page.home.result.current.executeAction({
+        type: 'inventory/add',
+
+        payload: {
+          values: {
+            productId: 'product-8',
+            stock: 3,
+            minStock: 1,
+            location: 'pantry',
+          },
+
+          homeProductId:
+            'stale-state-coffee-inventory',
+
+          movementId:
+            'stale-state-coffee-initial',
+
+          metadata: {
+            timestamp:
+              '2026-12-17T12:00:00.000Z',
+
+            userId: 'external-test-user',
+          },
+        },
+      })
+
+    expect(result.status).toBe('success')
+  })
+}
+
+
+/* ========================================
+   STALE STATE AND EXTERNAL RESET
+   REGRESSION TESTS
+   ======================================== */
+
+describe(
+  'InventoryPage stale state and external reset',
+  () => {
+    /* ====================================
+       01. STALE STOCK ADJUSTMENT
+       ==================================== */
+
+    it('should reject a stock adjustment prepared against obsolete inventory stock', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '4',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      const product = getInventoryProduct()
+
+      // Prepare an action while the
+      // available stock is still 5.
+
+      const staleAdjustment:
+        StockAdjustment = {
+          homeProductId: product.id,
+          delta: -4,
+          reason: 'consumption',
+        }
+
+      // Capture the action executor before
+      // the external stock modification.
+
+      const executePreparedAction =
+        page.home.result.current.executeAction
+
+      executeExternalStockAdjustment(
+        page,
+        -3,
+        'stale-state-external-consumption',
+        'consumption',
+      )
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(2)
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeDisabled()
+
+      const beforeRejection =
+        page.home.result.current.state
+
+      const beforeValues =
+        getHomeDataState()
+
+      // Attempt to execute the previously
+      // prepared action against current stock.
+
+      act(() => {
+        const result =
+          executePreparedAction({
+            type: 'inventory/adjust-stock',
+
+            payload: {
+              adjustment: staleAdjustment,
+
+              movementId:
+                'stale-state-rejected-movement',
+
+              metadata: {
+                timestamp:
+                  '2026-12-17T13:00:00.000Z',
+
+                userId: 'external-test-user',
+              },
+            },
+          })
+
+        expect(result).toMatchObject({
+          status: 'error',
+          code: 'INVALID_STOCK',
+        })
+      })
+
+      expect(
+        page.home.result.current.state,
+      ).toBe(beforeRejection)
+
+      expect(
+        getHomeDataState(),
+      ).toEqual(beforeValues)
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(2)
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(1)
+
+      expect(
+        getHomeDataState().stockMovements.some(
+          (movement) =>
+            movement.id ===
+            'stale-state-rejected-movement',
+        ),
+      ).toBe(false)
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('4')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeDisabled()
+    })
+
+    /* ====================================
+       02. EXTERNAL RESET WITH OPEN FORM
+       ==================================== */
+
+    it('should close an open stock movement form after an external demonstration reset', async () => {
+      const page = renderReactiveStockPage()
+
+      executeExternalStockAdjustment(
+        page,
+        4,
+        'stale-reset-before-open',
+        'purchase',
+      )
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(5)
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '3',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      const previousVersion =
+        getHomeDataState().demoVersion
+
+      executeExternalReset(page)
+
+      expect(
+        getHomeDataState().demoVersion,
+      ).toBe(previousVersion + 1)
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(1)
+
+      expect(
+        getHomeDataState().stockMovements,
+      ).toEqual(
+        page.initialState.stockMovements,
+      )
+
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Registrar movimiento',
+        }),
+      ).not.toBeInTheDocument()
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeEnabled()
+    })
+
+    /* ====================================
+       03. ORPHANED PRODUCT DIALOG
+       ==================================== */
+
+    it('should clear an orphaned movement dialog when its selected product disappears after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      expect(
+        screen.queryByRole('article', {
+          name: 'Café molido',
+        }),
+      ).not.toBeInTheDocument()
+
+      addExternalInventoryProduct(page)
+
+      expect(
+        getInventoryProduct('product-8').stock,
+      ).toBe(3)
+
+      expect(
+        getProductCard('Café molido'),
+      ).toBeVisible()
+
+      await openMovementDialog(
+        page.user,
+        'Café molido',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '2',
+      )
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeDisabled()
+
+      executeExternalReset(page)
+
+      expect(
+        getHomeDataState().homeProducts.some(
+          (item) =>
+            item.productId === 'product-8',
+        ),
+      ).toBe(false)
+
+      expect(
+        screen.queryByRole('article', {
+          name: 'Café molido',
+        }),
+      ).not.toBeInTheDocument()
+
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Registrar movimiento',
+        }),
+      ).not.toBeInTheDocument()
+
+      // The dialog must not remain active
+      // internally after its product is gone.
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeEnabled()
+
+      expect(
+        getHomeDataState().stockMovements,
+      ).toEqual(
+        page.initialState.stockMovements,
+      )
+    })
+
+    /* ====================================
+       04. INTERFACE RECOVERY AFTER RESET
+       ==================================== */
+
+    it('should recover the inventory interface and allow a fresh movement after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      executeExternalStockAdjustment(
+        page,
+        4,
+        'stale-recovery-initial-increase',
+        'purchase',
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '3',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('3')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('consumption')
+
+      executeExternalReset(page)
+
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Registrar movimiento',
+        }),
+      ).not.toBeInTheDocument()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(1)
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeEnabled()
+
+      // Open a new movement form.
+      // No previous form values may survive.
+
+      await openMovementDialog(page.user)
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('1')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('manual')
+
+      expect(
+        getMovementDirectionButton('in'),
+      ).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      expect(
+        getMovementPreviewValue('Actual'),
+      ).toHaveTextContent('1 L')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('2 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      await page.user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Registrar movimiento',
+        }),
+      ).not.toBeInTheDocument()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(2)
+
+      const newMovements =
+        getNewMovements(page.initialState)
+
+      expect(newMovements).toHaveLength(1)
+
+      expect(
+        newMovements[0],
+      ).toMatchObject({
+        homeProductId:
+          getInventoryProduct().id,
+
+        delta: 1,
+
+        stockAfter: 2,
+
+        reason: 'manual',
+
+        userId: null,
+      })
+
+      expect(
+        getHomeDataState().stockMovements.some(
+          (movement) =>
+            movement.id ===
+            'stale-recovery-initial-increase',
+        ),
+      ).toBe(false)
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeEnabled()
+    })
+  },
+)
