@@ -1954,3 +1954,663 @@ describe('HomeDataStore inventory traceability', () => {
     })
   })
 })
+
+
+/* ========================================
+   BLOCK D.4.4
+   INVENTORY ISOLATION AND SAFE REJECTION
+   ======================================== */
+
+describe('HomeDataStore inventory isolation and safe rejection', () => {
+  /* ======================================
+     REJECTION BETWEEN VALID MUTATIONS
+     ====================================== */
+
+  it('should preserve consistent snapshots when rejected stock adjustments occur between valid mutations', () => {
+    const store = createHomeDataStore(
+      createHomeDataFixture(),
+    )
+
+    type Snapshot = ReturnType<
+      typeof store.getSnapshot
+    >
+
+    const initial = deepFreeze(
+      store.getSnapshot(),
+    )
+
+    const snapshots: Snapshot[] = []
+
+    const listener = vi.fn(() => {
+      snapshots.push(store.getSnapshot())
+    })
+
+    const unsubscribe =
+      store.subscribe(listener)
+
+    const operations = [
+      {
+        id: 'safe-rejection-valid-1',
+        delta: 3,
+        accepted: true,
+        expectedStock: 4,
+      },
+      {
+        id: 'safe-rejection-invalid-1',
+        delta: -5,
+        accepted: false,
+        expectedStock: 4,
+      },
+      {
+        id: 'safe-rejection-valid-2',
+        delta: -2,
+        accepted: true,
+        expectedStock: 2,
+      },
+      {
+        id: 'safe-rejection-invalid-2',
+        delta: -3,
+        accepted: false,
+        expectedStock: 2,
+      },
+      {
+        id: 'safe-rejection-valid-3',
+        delta: 4,
+        accepted: true,
+        expectedStock: 6,
+      },
+    ]
+
+    let successfulMutations = 0
+
+    for (const operation of operations) {
+      const previous = deepFreeze(
+        store.getSnapshot(),
+      )
+
+      const previousValues =
+        structuredClone(previous)
+
+      const result = store.executeAction(
+        createStockAction(
+          operation.delta,
+          operation.id,
+        ),
+      )
+
+      if (operation.accepted) {
+        const next =
+          requireMutationSuccess(result)
+
+        successfulMutations += 1
+
+        expect(next).not.toBe(previous)
+
+        expect(next).toBe(
+          store.getSnapshot(),
+        )
+
+        expect(
+          snapshots[successfulMutations - 1],
+        ).toBe(next)
+
+        expect(
+          next.stockMovements.find(
+            (movement) =>
+              movement.id === operation.id,
+          ),
+        ).toMatchObject({
+          homeProductId:
+            TEST_INVENTORY_IDS.milk,
+
+          delta: operation.delta,
+
+          stockAfter:
+            operation.expectedStock,
+        })
+      } else {
+        requireMutationError(
+          result,
+          'INVALID_STOCK',
+        )
+
+        expect(
+          store.getSnapshot(),
+        ).toBe(previous)
+
+        expect(
+          store.getSnapshot(),
+        ).toEqual(previousValues)
+
+        expect(
+          store.getSnapshot().stockMovements
+            .some(
+              (movement) =>
+                movement.id === operation.id,
+            ),
+        ).toBe(false)
+      }
+
+      const current = store.getSnapshot()
+
+      const milk = current.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.milk,
+      )
+
+      expect(milk?.stock).toBe(
+        operation.expectedStock,
+      )
+
+      expect(
+        current.stockMovements,
+      ).toHaveLength(
+        initial.stockMovements.length +
+          successfulMutations,
+      )
+
+      expect(listener).toHaveBeenCalledTimes(
+        successfulMutations,
+      )
+
+      expect(snapshots).toHaveLength(
+        successfulMutations,
+      )
+
+      expect(previous).toEqual(
+        previousValues,
+      )
+    }
+
+    const final = store.getSnapshot()
+
+    expect(successfulMutations).toBe(3)
+
+    expect(snapshots).toHaveLength(3)
+
+    expect(new Set(snapshots).size).toBe(3)
+
+    expect(
+      snapshots.map(
+        (snapshot) =>
+          snapshot.homeProducts.find(
+            (item) =>
+              item.id ===
+              TEST_INVENTORY_IDS.milk,
+          )?.stock,
+      ),
+    ).toEqual([4, 2, 6])
+
+    const newMovements =
+      final.stockMovements.filter(
+        (movement) =>
+          !initial.stockMovements.some(
+            (previous) =>
+              previous.id === movement.id,
+          ),
+      )
+
+    expect(newMovements).toHaveLength(3)
+
+    expect(
+      newMovements
+        .map((movement) => movement.id)
+        .sort(),
+    ).toEqual([
+      'safe-rejection-valid-1',
+      'safe-rejection-valid-2',
+      'safe-rejection-valid-3',
+    ])
+
+    expect(
+      final.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.milk,
+      )?.stock,
+    ).toBe(6)
+
+    unsubscribe()
+  })
+
+  /* ======================================
+     ISOLATION BETWEEN INVENTORY PRODUCTS
+     ====================================== */
+
+  it('should isolate rejected stock adjustments from successful mutations of other products', () => {
+    const store = createHomeDataStore(
+      createHomeDataFixture(),
+    )
+
+    const initial = deepFreeze(
+      store.getSnapshot(),
+    )
+
+    const listener = vi.fn()
+
+    const unsubscribe =
+      store.subscribe(listener)
+
+    // Milk: 1 -> 4.
+
+    const afterMilk = requireMutationSuccess(
+      store.executeAction(
+        createStockAction(
+          3,
+          'isolation-milk-valid',
+        ),
+      ),
+    )
+
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    const milkAfterAdjustment =
+      afterMilk.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.milk,
+      )
+
+    expect(
+      milkAfterAdjustment?.stock,
+    ).toBe(4)
+
+    deepFreeze(afterMilk)
+
+    // Eggs: reject a withdrawal of 3
+    // because the current stock is 2.
+
+    const invalidEggsAction:
+      HomeInventoryAction = {
+        type: 'inventory/adjust-stock',
+
+        payload: {
+          adjustment: {
+            homeProductId:
+              TEST_INVENTORY_IDS.eggs,
+
+            delta: -3,
+
+            reason: 'consumption',
+          },
+
+          movementId:
+            'isolation-eggs-invalid',
+
+          metadata: createTestMetadata(),
+        },
+      }
+
+    requireMutationError(
+      store.executeAction(
+        invalidEggsAction,
+      ),
+      'INVALID_STOCK',
+    )
+
+    expect(
+      store.getSnapshot(),
+    ).toBe(afterMilk)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    // Eggs: 2 -> 6.
+
+    const validEggsAction:
+      HomeInventoryAction = {
+        type: 'inventory/adjust-stock',
+
+        payload: {
+          adjustment: {
+            homeProductId:
+              TEST_INVENTORY_IDS.eggs,
+
+            delta: 4,
+
+            reason: 'purchase',
+          },
+
+          movementId:
+            'isolation-eggs-valid',
+
+          metadata: createTestMetadata(),
+        },
+      }
+
+    const final = requireMutationSuccess(
+      store.executeAction(validEggsAction),
+    )
+
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    const finalMilk =
+      final.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.milk,
+      )
+
+    const finalEggs =
+      final.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.eggs,
+      )
+
+    expect(finalMilk).toBe(
+      milkAfterAdjustment,
+    )
+
+    expect(finalMilk?.stock).toBe(4)
+
+    expect(finalEggs?.stock).toBe(6)
+
+    expect(
+      final.stockMovements,
+    ).toHaveLength(
+      initial.stockMovements.length + 2,
+    )
+
+    expect(
+      final.stockMovements.find(
+        (movement) =>
+          movement.id ===
+          'isolation-milk-valid',
+      ),
+    ).toMatchObject({
+      homeProductId:
+        TEST_INVENTORY_IDS.milk,
+
+      delta: 3,
+
+      stockAfter: 4,
+    })
+
+    expect(
+      final.stockMovements.find(
+        (movement) =>
+          movement.id ===
+          'isolation-eggs-valid',
+      ),
+    ).toMatchObject({
+      homeProductId:
+        TEST_INVENTORY_IDS.eggs,
+
+      delta: 4,
+
+      stockAfter: 6,
+
+      reason: 'purchase',
+    })
+
+    expect(
+      final.stockMovements.some(
+        (movement) =>
+          movement.id ===
+          'isolation-eggs-invalid',
+      ),
+    ).toBe(false)
+
+    // All remaining inventory products
+    // must preserve their original references.
+
+    for (const previousProduct of
+      initial.homeProducts) {
+      if (
+        previousProduct.id ===
+          TEST_INVENTORY_IDS.milk ||
+        previousProduct.id ===
+          TEST_INVENTORY_IDS.eggs
+      ) {
+        continue
+      }
+
+      expect(
+        final.homeProducts.find(
+          (item) =>
+            item.id === previousProduct.id,
+        ),
+      ).toBe(previousProduct)
+    }
+
+    expect(final.catalog).toBe(
+      initial.catalog,
+    )
+
+    expect(final.categories).toBe(
+      initial.categories,
+    )
+
+    expect(final.shoppingItems).toBe(
+      initial.shoppingItems,
+    )
+
+    expect(final.purchaseApplications).toBe(
+      initial.purchaseApplications,
+    )
+
+    unsubscribe()
+  })
+
+  /* ======================================
+     CROSS-MODULE ISOLATION
+     ====================================== */
+
+  it('should preserve shopping changes and purchase applications when an inventory mutation is rejected', () => {
+    const store = createHomeDataStore(
+      createHomeDataFixture(),
+    )
+
+    const initial = deepFreeze(
+      store.getSnapshot(),
+    )
+
+    const listener = vi.fn()
+
+    const unsubscribe =
+      store.subscribe(listener)
+
+    // Apply the purchased rice item.
+    // This creates a purchase application
+    // and updates the rice inventory.
+
+    const afterPurchase =
+      requireMutationSuccess(
+        store.executeAction(
+          createPurchaseAction(
+            'isolation-purchase-application',
+            'isolation-purchase-movement',
+          ),
+        ),
+      )
+
+    expect(
+      afterPurchase.purchaseApplications,
+    ).toHaveLength(1)
+
+    expect(
+      afterPurchase.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.rice,
+      )?.stock,
+    ).toBe(2)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    deepFreeze(afterPurchase)
+
+    // Mark milk as purchased.
+    // This must not update inventory.
+
+    const afterShopping =
+      requireMutationSuccess(
+        store.executeAction(
+          createToggleAction(
+            true,
+            TEST_SHOPPING_IDS.milk,
+          ),
+        ),
+      )
+
+    expect(
+      afterShopping.shoppingItems.find(
+        (item) =>
+          item.id === TEST_SHOPPING_IDS.milk,
+      )?.purchased,
+    ).toBe(true)
+
+    expect(
+      afterShopping.homeProducts,
+    ).toBe(afterPurchase.homeProducts)
+
+    expect(
+      afterShopping.stockMovements,
+    ).toBe(afterPurchase.stockMovements)
+
+    expect(
+      afterShopping.purchaseApplications,
+    ).toBe(
+      afterPurchase.purchaseApplications,
+    )
+
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    deepFreeze(afterShopping)
+
+    const shoppingValues =
+      structuredClone(
+        afterShopping.shoppingItems,
+      )
+
+    const applicationValues =
+      structuredClone(
+        afterShopping.purchaseApplications,
+      )
+
+    // Reject an invalid inventory operation.
+
+    requireMutationError(
+      store.executeAction(
+        createStockAction(
+          -100,
+          'isolation-cross-module-invalid',
+        ),
+      ),
+      'INVALID_STOCK',
+    )
+
+    expect(
+      store.getSnapshot(),
+    ).toBe(afterShopping)
+
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    expect(
+      store.getSnapshot().shoppingItems,
+    ).toEqual(shoppingValues)
+
+    expect(
+      store.getSnapshot().purchaseApplications,
+    ).toEqual(applicationValues)
+
+    // A subsequent valid inventory mutation
+    // must preserve the shopping state.
+
+    const final = requireMutationSuccess(
+      store.executeAction(
+        createStockAction(
+          2,
+          'isolation-cross-module-valid',
+        ),
+      ),
+    )
+
+    expect(listener).toHaveBeenCalledTimes(3)
+
+    expect(final.shoppingItems).toBe(
+      afterShopping.shoppingItems,
+    )
+
+    expect(final.shoppingItems).toEqual(
+      shoppingValues,
+    )
+
+    expect(final.purchaseApplications).toBe(
+      afterShopping.purchaseApplications,
+    )
+
+    expect(final.purchaseApplications).toEqual(
+      applicationValues,
+    )
+
+    expect(
+      final.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.milk,
+      )?.stock,
+    ).toBe(3)
+
+    expect(
+      final.homeProducts.find(
+        (item) =>
+          item.id === TEST_INVENTORY_IDS.rice,
+      )?.stock,
+    ).toBe(2)
+
+    expect(
+      final.stockMovements,
+    ).toHaveLength(
+      initial.stockMovements.length + 2,
+    )
+
+    expect(
+      final.stockMovements.some(
+        (movement) =>
+          movement.id ===
+          'isolation-cross-module-invalid',
+      ),
+    ).toBe(false)
+
+    expect(
+      final.stockMovements.find(
+        (movement) =>
+          movement.id ===
+          'isolation-purchase-movement',
+      ),
+    ).toMatchObject({
+      homeProductId:
+        TEST_INVENTORY_IDS.rice,
+
+      delta: 2,
+
+      stockAfter: 2,
+
+      reason: 'purchase',
+    })
+
+    expect(
+      final.stockMovements.find(
+        (movement) =>
+          movement.id ===
+          'isolation-cross-module-valid',
+      ),
+    ).toMatchObject({
+      homeProductId:
+        TEST_INVENTORY_IDS.milk,
+
+      delta: 2,
+
+      stockAfter: 3,
+    })
+
+    expect(final.catalog).toBe(
+      initial.catalog,
+    )
+
+    expect(final.categories).toBe(
+      initial.categories,
+    )
+
+    expect(final.demoVersion).toBe(
+      initial.demoVersion,
+    )
+
+    unsubscribe()
+  })
+})
