@@ -6227,3 +6227,711 @@ describe('AppRouter inventory local presentation lifecycle', () => {
     expectNavigationDefaultPresentation()
   }, 30000)
 })
+
+/* =========================================
+   BLOCK 6.4.5.C
+   DIALOG AND FORM LIFECYCLE
+   ========================================= */
+
+/* =========================================
+   DIALOG NAVIGATION HELPERS
+   ========================================= */
+
+function renderNavigationDialogTest() {
+  return renderAppRouter({
+    initialEntries: [
+      HOME_PATH,
+      INVENTORY_PATH,
+    ],
+    initialIndex: 1,
+  })
+}
+
+function expectNavigationDialogsClosed() {
+  expect(
+    screen.queryByRole('dialog'),
+  ).not.toBeInTheDocument()
+
+  expect(
+    document.querySelector('dialog[open]'),
+  ).toBeNull()
+}
+
+async function leaveAndReturnWithOpenDialog(
+  expectedOverflow: string,
+) {
+  expect(
+    screen.getByRole('dialog'),
+  ).toBeInTheDocument()
+
+  expect(
+    document.body.style.overflow,
+  ).toBe('hidden')
+
+  await navigateBack(HOME_PATH)
+
+  expectInventoryPageAbsent()
+
+  expectNavigationDialogsClosed()
+
+  expect(
+    document.body.style.overflow,
+  ).toBe(expectedOverflow)
+
+  await navigateForward(
+    INVENTORY_PATH,
+  )
+
+  expectInventoryPage()
+
+  expectNavigationDialogsClosed()
+
+  expect(
+    document.body.style.overflow,
+  ).toBe(expectedOverflow)
+}
+
+/* =========================================
+   STOCK MOVEMENT DIALOG HELPERS
+   ========================================= */
+
+function getNavigationMovementDialog() {
+  return screen.getByRole('dialog', {
+    name: 'Registrar movimiento',
+  })
+}
+
+async function openNavigationMovementDialog(
+  user: RouterTestUser,
+  productName: string,
+) {
+  const product =
+    getNavigationInventoryProduct(
+      productName,
+    )
+
+  await user.click(
+    within(product).getByRole(
+      'button',
+      {
+        name: `Opciones de ${productName}`,
+      },
+    ),
+  )
+
+  const operations = within(
+    product,
+  ).getByRole('group', {
+    name: `Operaciones de ${productName}`,
+  })
+
+  await user.click(
+    within(operations).getByRole(
+      'button',
+      {
+        name: /registrar movimiento/i,
+      },
+    ),
+  )
+
+  const dialog =
+    getNavigationMovementDialog()
+
+  expect(dialog).toBeInTheDocument()
+
+  return dialog
+}
+
+function getNavigationMovementQuantity() {
+  return within(
+    getNavigationMovementDialog(),
+  ).getByRole('textbox', {
+    name: /^Cantidad \(/,
+  })
+}
+
+function getNavigationMovementReason() {
+  return within(
+    getNavigationMovementDialog(),
+  ).getByRole('combobox', {
+    name: 'Motivo del movimiento',
+  })
+}
+
+function getNavigationMovementDirection(
+  direction: 'in' | 'out',
+) {
+  return within(
+    getNavigationMovementDialog(),
+  ).getByRole('button', {
+    name:
+      direction === 'in'
+        ? /^Entrada/
+        : /^Salida/,
+  })
+}
+
+function getNavigationMovementSubmit() {
+  return within(
+    getNavigationMovementDialog(),
+  ).getByRole('button', {
+    name: 'Confirmar movimiento',
+  })
+}
+
+async function configureNavigationMovementDraft(
+  user: RouterTestUser,
+  values: {
+    direction: 'in' | 'out'
+    quantity: number
+    reason: string
+  },
+) {
+  const directionButton =
+    getNavigationMovementDirection(
+      values.direction,
+    )
+
+  await user.click(
+    directionButton,
+  )
+
+  expect(
+    directionButton,
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  const quantity =
+    getNavigationMovementQuantity()
+
+  await user.clear(quantity)
+
+  await user.type(
+    quantity,
+    String(values.quantity),
+  )
+
+  await user.selectOptions(
+    getNavigationMovementReason(),
+    values.reason,
+  )
+
+  expect(quantity).toHaveValue(
+    String(values.quantity),
+  )
+
+  expect(
+    getNavigationMovementReason(),
+  ).toHaveValue(values.reason)
+
+  expect(
+    getNavigationMovementSubmit(),
+  ).toBeEnabled()
+}
+
+function expectNavigationDefaultMovementForm() {
+  expect(
+    getNavigationMovementQuantity(),
+  ).toHaveValue('1')
+
+  expect(
+    getNavigationMovementReason(),
+  ).toHaveValue('manual')
+
+  expect(
+    getNavigationMovementDirection(
+      'in',
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    getNavigationMovementDirection(
+      'out',
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+}
+
+async function cancelNavigationMovementDialog(
+  user: RouterTestUser,
+) {
+  await user.click(
+    within(
+      getNavigationMovementDialog(),
+    ).getByRole('button', {
+      name: 'Cancelar',
+    }),
+  )
+
+  expectNavigationDialogsClosed()
+}
+
+/* =========================================
+   DIALOG AND FORM LIFECYCLE TESTS
+   6 TESTS
+   ========================================= */
+
+describe('AppRouter inventory dialog and form lifecycle', () => {
+  /* =======================================
+     NAV-LC11
+     UNSAVED PRODUCT ADDITION
+     ======================================= */
+
+  it('should discard an unconfirmed inventory product addition when leaving inventory', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    expectNavigationInitialInventory()
+
+    await openNavigationAddProduct(
+      user,
+    )
+
+    await selectNavigationCatalogProduct(
+      user,
+      NAVIGATION_COFFEE,
+    )
+
+    await configureNavigationNewProduct(
+      user,
+      {
+        name: NAVIGATION_COFFEE,
+        stock: 5,
+        minStock: 2,
+        location: 'Despensa',
+      },
+    )
+
+    expect(
+      getNavigationAddSubmitButton(),
+    ).toBeEnabled()
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationInitialInventory()
+
+    expect(
+      getNavigationInventoryCount(),
+    ).toBe(7)
+
+    expect(
+      screen.queryByRole('article', {
+        name: NAVIGATION_COFFEE,
+      }),
+    ).not.toBeInTheDocument()
+
+    await openNavigationAddProduct(
+      user,
+    )
+
+    expect(
+      getNavigationCatalogSearch(),
+    ).toHaveValue('')
+
+    expect(
+      getNavigationAddSubmitButton(),
+    ).toBeDisabled()
+
+    await cancelNavigationAddProduct(
+      user,
+    )
+
+    expectNavigationDialogsClosed()
+  })
+
+  /* =======================================
+     NAV-LC12
+     UNSAVED PRODUCT CONFIGURATION
+     ======================================= */
+
+  it('should discard unsaved inventory configuration changes when leaving inventory', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    const historyBefore =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    await openNavigationConfiguration(
+      user,
+      NAVIGATION_MILK,
+    )
+
+    const minimum =
+      getNavigationConfigurationMinimum()
+
+    await user.clear(minimum)
+
+    await user.type(
+      minimum,
+      '9',
+    )
+
+    await user.click(
+      getNavigationConfigurationLocation(
+        'Congelador',
+      ),
+    )
+
+    expect(minimum).toHaveValue('9')
+
+    expect(
+      getNavigationConfigurationLocation(
+        'Congelador',
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getNavigationConfigurationSave(),
+    ).toBeEnabled()
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationMilkStock(
+      1,
+      3,
+    )
+
+    await expectNavigationSavedConfiguration(
+      user,
+      NAVIGATION_MILK,
+      3,
+      'Nevera',
+    )
+
+    const historyAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    expect(historyAfter).toEqual(
+      historyBefore,
+    )
+  })
+
+  /* =======================================
+     NAV-LC13
+     UNSAVED STOCK MOVEMENT
+     ======================================= */
+
+  it('should discard an unconfirmed stock movement without changing stock or history', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    const historyBefore =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    await openNavigationMovementDialog(
+      user,
+      NAVIGATION_MILK,
+    )
+
+    await configureNavigationMovementDraft(
+      user,
+      {
+        direction: 'in',
+        quantity: 5,
+        reason: 'purchase',
+      },
+    )
+
+    const preview = within(
+      getNavigationMovementDialog(),
+    ).getByRole('region', {
+      name: 'Previsión de existencias',
+    })
+
+    expect(
+      getNavigationHistoryDefinition(
+        preview,
+        'Resultado',
+      ),
+    ).toHaveTextContent(/^6 L$/)
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationMilkStock(
+      1,
+      3,
+    )
+
+    const historyAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    expect(historyAfter).toEqual(
+      historyBefore,
+    )
+
+    await openNavigationMovementDialog(
+      user,
+      NAVIGATION_MILK,
+    )
+
+    expectNavigationDefaultMovementForm()
+
+    await cancelNavigationMovementDialog(
+      user,
+    )
+  })
+
+  /* =======================================
+     NAV-LC14
+     HISTORY DIALOG LIFECYCLE
+     ======================================= */
+
+  it('should close the stock history dialog when leaving inventory without modifying movements', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      2,
+    )
+
+    expectNavigationMilkStock(3)
+
+    await openNavigationHistory(
+      user,
+      NAVIGATION_MILK,
+    )
+
+    const historyBefore =
+      getNavigationHistorySnapshot(
+        NAVIGATION_MILK,
+      )
+
+    expectNavigationHistoryCount(
+      historyBefore,
+      3,
+    )
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationMilkStock(3)
+
+    const historyAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    expect(historyAfter).toEqual(
+      historyBefore,
+    )
+
+    expectNavigationDialogsClosed()
+
+    expect(
+      document.body.style.overflow,
+    ).toBe(initialOverflow)
+  })
+
+  /* =======================================
+     NAV-LC15
+     UNCONFIRMED DEMO RESET
+     ======================================= */
+
+  it('should discard an unconfirmed demo reset while preserving the complete modified inventory', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    await createNavigationModifiedInventory(
+      user,
+    )
+
+    const historiesBefore =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    await openNavigationResetDialog(
+      user,
+    )
+
+    expect(
+      getNavigationResetDialog(),
+    ).toBeInTheDocument()
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationModifiedInventory()
+
+    const historiesAfter =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    expect(historiesAfter).toEqual(
+      historiesBefore,
+    )
+
+    expectNavigationDialogsClosed()
+
+    expect(
+      document.body.style.overflow,
+    ).toBe(initialOverflow)
+  }, 30000)
+
+  /* =======================================
+     NAV-LC16
+     CLEAN FORM REOPENING
+     ======================================= */
+
+  it('should reopen clean and functional movement forms after discarding a previous draft', async () => {
+    const { user } =
+      renderNavigationDialogTest()
+
+    const initialOverflow =
+      document.body.style.overflow
+
+    await openNavigationMovementDialog(
+      user,
+      NAVIGATION_EGGS,
+    )
+
+    await configureNavigationMovementDraft(
+      user,
+      {
+        direction: 'out',
+        quantity: 2,
+        reason: 'consumption',
+      },
+    )
+
+    await leaveAndReturnWithOpenDialog(
+      initialOverflow,
+    )
+
+    expectNavigationEggStock(2)
+
+    expectNavigationMilkStock(1)
+
+    const milkHistoryBefore =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    const eggsHistoryBefore =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_EGGS,
+      )
+
+    await openNavigationMovementDialog(
+      user,
+      NAVIGATION_MILK,
+    )
+
+    expectNavigationDefaultMovementForm()
+
+    await configureNavigationMovementDraft(
+      user,
+      {
+        direction: 'in',
+        quantity: 2,
+        reason: 'purchase',
+      },
+    )
+
+    await user.click(
+      getNavigationMovementSubmit(),
+    )
+
+    expectNavigationDialogsClosed()
+
+    expectNavigationMilkStock(3)
+
+    expectNavigationEggStock(2)
+
+    const milkHistoryAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    const eggsHistoryAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_EGGS,
+      )
+
+    expectNavigationHistoryCount(
+      milkHistoryAfter,
+      milkHistoryBefore.movements.length + 1,
+    )
+
+    expectNavigationHistoryMovement(
+      milkHistoryAfter,
+      {
+        reason: 'Compra',
+        quantity: '+2 L',
+        stockAfter: '3 L',
+      },
+    )
+
+    expect(eggsHistoryAfter).toEqual(
+      eggsHistoryBefore,
+    )
+
+    await openNavigationMovementDialog(
+      user,
+      NAVIGATION_EGGS,
+    )
+
+    expectNavigationDefaultMovementForm()
+
+    await cancelNavigationMovementDialog(
+      user,
+    )
+
+    expect(
+      document.body.style.overflow,
+    ).toBe(initialOverflow)
+  }, 30000)
+})
