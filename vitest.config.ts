@@ -54,6 +54,8 @@ export default defineConfig({
         'src/features/shopping/utils/shopping.selectors.ts',
         'src/features/shopping/hooks/useShoppingList.ts',
         'src/features/shopping/pages/ShoppingPage.tsx',
+        'src/features/shopping/actions/addShoppingItem.ts',
+        'src/features/inventory/utils/inventoryShopping.utils.ts',
       ],
 
       exclude: [
