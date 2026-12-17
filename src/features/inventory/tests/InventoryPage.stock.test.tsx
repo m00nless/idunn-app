@@ -4302,3 +4302,912 @@ describe('InventoryPage history closing and preservation', () => {
     ).toHaveLength(0)
   })
 })
+
+
+/* =========================================
+   BLOCK D.3.2
+   STOCK HISTORY SUMMARY AND FILTERS
+   ========================================= */
+
+/* =========================================
+   STOCK HISTORY FILTER FIXTURE
+   ========================================= */
+
+function createHistoryFilterFixture(): HomeDataState {
+  const state = createHomeDataFixture()
+
+  const product = state.homeProducts.find(
+    (item) =>
+      item.productId === MILK_PRODUCT_ID,
+  )
+
+  if (!product) {
+    throw new Error(
+      'Milk inventory product not found',
+    )
+  }
+
+  const movements: HomeDataState['stockMovements'] = [
+    {
+      id: 'history-filter-initial',
+      homeProductId: product.id,
+      delta: 1,
+      stockAfter: 1,
+      reason: 'initial',
+      userId: null,
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+    {
+      id: 'history-filter-purchase',
+      homeProductId: product.id,
+      delta: 5,
+      stockAfter: 6,
+      reason: 'purchase',
+      userId: null,
+      createdAt: '2026-12-02T10:00:00.000Z',
+    },
+    {
+      id: 'history-filter-consumption',
+      homeProductId: product.id,
+      delta: -2,
+      stockAfter: 4,
+      reason: 'consumption',
+      userId: null,
+      createdAt: '2026-12-03T10:00:00.000Z',
+    },
+    {
+      id: 'history-filter-adjustment-in',
+      homeProductId: product.id,
+      delta: 3,
+      stockAfter: 7,
+      reason: 'adjustment',
+      userId: null,
+      createdAt: '2026-12-04T10:00:00.000Z',
+    },
+    {
+      id: 'history-filter-manual',
+      homeProductId: product.id,
+      delta: -1,
+      stockAfter: 6,
+      reason: 'manual',
+      userId: null,
+      createdAt: '2026-12-05T10:00:00.000Z',
+    },
+    {
+      id: 'history-filter-adjustment-out',
+      homeProductId: product.id,
+      delta: -2,
+      stockAfter: 4,
+      reason: 'adjustment',
+      userId: null,
+      createdAt: '2026-12-06T10:00:00.000Z',
+    },
+  ]
+
+  return {
+    ...state,
+
+    homeProducts: state.homeProducts.map(
+      (item) =>
+        item.id === product.id
+          ? {
+              ...item,
+              stock: 4,
+              updatedAt:
+                '2026-12-06T10:00:00.000Z',
+            }
+          : item,
+    ),
+
+    stockMovements: [
+      ...state.stockMovements.filter(
+        (movement) =>
+          movement.homeProductId !== product.id,
+      ),
+      ...movements,
+    ],
+  }
+}
+
+/* =========================================
+   STOCK HISTORY FILTER HELPERS
+   ========================================= */
+
+function getHistoryDirectionGroup() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('group', {
+    name: 'Dirección del movimiento',
+  })
+}
+
+function getHistoryDirectionButton(
+  direction: 'all' | 'in' | 'out',
+) {
+  const labels = {
+    all: 'Todos',
+    in: 'Entradas',
+    out: 'Salidas',
+  }
+
+  return within(
+    getHistoryDirectionGroup(),
+  ).getByRole('button', {
+    name: labels[direction],
+  })
+}
+
+async function selectHistoryDirection(
+  user: TestUser,
+  direction: 'all' | 'in' | 'out',
+) {
+  await user.click(
+    getHistoryDirectionButton(direction),
+  )
+}
+
+function getHistoryReasonSelect() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('combobox', {
+    name: 'Motivo del movimiento',
+  })
+}
+
+async function selectHistoryReason(
+  user: TestUser,
+  reason:
+    | 'all'
+    | 'initial'
+    | 'manual'
+    | 'purchase'
+    | 'consumption'
+    | 'adjustment',
+) {
+  await user.selectOptions(
+    getHistoryReasonSelect(),
+    reason,
+  )
+}
+
+function getHistoryClearFiltersButton() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('button', {
+    name: 'Limpiar filtros',
+  })
+}
+
+function getHistorySummaryMetric(
+  label: 'Entradas' | 'Salidas' | 'Movimientos',
+) {
+  return getHistoryDefinition(
+    getHistoryRegion(),
+    label,
+  )
+}
+
+/* =========================================
+   STOCK HISTORY SUMMARY
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history summary', () => {
+  it('should calculate the total incoming stock quantity', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(
+      /^\+\s*9\s*L$/,
+    )
+  })
+
+  it('should calculate the total outgoing stock quantity', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(
+      /^−\s*5\s*L$/,
+    )
+  })
+
+  it('should display the complete movement count and current stock', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^6$/)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    const currentLabel = within(
+      getHistoryRegion(),
+    ).getByText('Existencias actuales', {
+      exact: true,
+    })
+
+    expect(
+      currentLabel.nextElementSibling,
+    ).toHaveTextContent(/^4\s*L$/)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(4)
+  })
+})
+
+/* =========================================
+   STOCK HISTORY DIRECTION FILTERS
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history direction filters', () => {
+  it('should display all movements with the default filter configuration', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getHistoryDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      within(
+        getHistoryDialog(),
+      ).queryByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should display only incoming movements when filtering entries', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryDirection(
+      user,
+      'in',
+    )
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(3)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^3 de 6$/)
+
+    for (const row of rows) {
+      expect(
+        within(row).getByText(
+          /^\+\s*\d+\s*L$/,
+        ),
+      ).toBeInTheDocument()
+    }
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText('Stock inicial', {
+        exact: true,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText('Compra', {
+        exact: true,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).queryByText('Consumo', {
+        exact: true,
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).queryByText('Movimiento manual', {
+        exact: true,
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should display only outgoing movements when filtering exits', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getHistoryDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(3)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^3 de 6$/)
+
+    for (const row of rows) {
+      expect(
+        within(row).getByText(
+          /^−\s*\d+\s*L$/,
+        ),
+      ).toBeInTheDocument()
+    }
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText('Consumo', {
+        exact: true,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText('Movimiento manual', {
+        exact: true,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).queryByText('Compra', {
+        exact: true,
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).queryByText('Stock inicial', {
+        exact: true,
+      }),
+    ).not.toBeInTheDocument()
+  })
+})
+
+/* =========================================
+   STOCK HISTORY REASON FILTERS
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history reason filters', () => {
+  it('should provide all supported movement reason options', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    const select =
+      getHistoryReasonSelect()
+
+    const options = within(
+      select,
+    ).getAllByRole('option')
+
+    expect(options).toHaveLength(6)
+
+    expect(
+      options.map(
+        (option) =>
+          (option as HTMLOptionElement).value,
+      ),
+    ).toEqual([
+      'all',
+      'initial',
+      'manual',
+      'purchase',
+      'consumption',
+      'adjustment',
+    ])
+
+    expect(
+      options.map(
+        (option) =>
+          option.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Todos los motivos',
+      'Stock inicial',
+      'Movimiento manual',
+      'Compra',
+      'Consumo',
+      'Ajuste de existencias',
+    ])
+  })
+
+  it('should display only purchase movements when filtering by purchase reason', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryReason(
+      user,
+      'purchase',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('purchase')
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 6$/)
+
+    expect(
+      within(rows[0]!).getByText(
+        'Compra',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(rows[0]!).getByText(
+        /^\+\s*5\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        rows[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^6\s*L$/)
+  })
+
+  it('should display positive and negative adjustments when filtering by adjustment reason', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryReason(
+      user,
+      'adjustment',
+    )
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^2 de 6$/)
+
+    for (const row of rows) {
+      expect(
+        within(row).getByText(
+          'Ajuste de existencias',
+          { exact: true },
+        ),
+      ).toBeInTheDocument()
+    }
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText(/^\+\s*3\s*L$/),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getByText(/^−\s*2\s*L$/),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})
+
+/* =========================================
+   STOCK HISTORY COMBINED FILTERS
+   1 TEST
+   ========================================= */
+
+describe('InventoryPage history combined filters', () => {
+  it('should combine direction and reason filters without losing the selected reason', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryReason(
+      user,
+      'adjustment',
+    )
+
+    await selectHistoryDirection(
+      user,
+      'in',
+    )
+
+    let rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 6$/)
+
+    expect(
+      within(rows[0]!).getByText(
+        'Ajuste de existencias',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(rows[0]!).getByText(
+        /^\+\s*3\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        rows[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^7\s*L$/)
+
+    await selectHistoryDirection(
+      user,
+      'out',
+    )
+
+    rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('adjustment')
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 6$/)
+
+    expect(
+      within(rows[0]!).getByText(
+        'Ajuste de existencias',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(rows[0]!).getByText(
+        /^−\s*2\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        rows[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^4\s*L$/)
+
+    await selectHistoryDirection(
+      user,
+      'all',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('adjustment')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^2 de 6$/)
+  })
+})
+
+/* =========================================
+   STOCK HISTORY FILTER RESET
+   1 TEST
+   ========================================= */
+
+describe('InventoryPage history filter reset', () => {
+  it('should restore all movements and default values when clearing combined filters', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await selectHistoryDirection(
+      user,
+      'in',
+    )
+
+    await selectHistoryReason(
+      user,
+      'purchase',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 6$/)
+
+    expect(
+      getHistoryClearFiltersButton(),
+    ).toBeEnabled()
+
+    await user.click(
+      getHistoryClearFiltersButton(),
+    )
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getHistoryDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      within(
+        getHistoryDialog(),
+      ).queryByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    ).not.toBeInTheDocument()
+  })
+})
+
+/* =========================================
+   STOCK HISTORY FILTER INTEGRITY
+   1 TEST
+   ========================================= */
+
+describe('InventoryPage history filter integrity', () => {
+  it('should preserve global history metrics and shared state while filtering movements', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    const originalState =
+      getHomeDataState()
+
+    expect(originalState).toEqual(
+      initialState,
+    )
+
+    await selectHistoryDirection(
+      user,
+      'out',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(3)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(
+      /^\+\s*9\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(
+      /^−\s*5\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^6$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(originalState)
+
+    await selectHistoryReason(
+      user,
+      'consumption',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 6$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(
+      /^\+\s*9\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(
+      /^−\s*5\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^6$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(originalState)
+
+    await user.click(
+      getHistoryClearFiltersButton(),
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(originalState)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(originalState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(4)
+  })
+})
