@@ -6935,3 +6935,353 @@ describe('AppRouter inventory dialog and form lifecycle', () => {
     ).toBe(initialOverflow)
   }, 30000)
 })
+
+/* =========================================
+   BLOCK 6.4.5.D
+   THEME PREFERENCE LIFECYCLE
+   ========================================= */
+
+/* =========================================
+   THEME TEST TYPES
+   ========================================= */
+
+type NavigationVisualTheme =
+  | 'dark'
+  | 'light'
+
+/* =========================================
+   THEME ASSERTION HELPERS
+   ========================================= */
+
+function expectNavigationVisualTheme(
+  theme: NavigationVisualTheme,
+) {
+  expect(
+    document.documentElement,
+  ).toHaveAttribute(
+    'data-theme',
+    theme,
+  )
+
+  expect(
+    localStorage.getItem(
+      THEME_STORAGE_KEY,
+    ),
+  ).toBe(theme)
+
+  expect(
+    screen.getByRole('button', {
+      name:
+        theme === 'dark'
+          ? 'Activar tema claro'
+          : 'Activar tema oscuro',
+    }),
+  ).toBeInTheDocument()
+}
+
+/* =========================================
+   THEME MUTATION HELPERS
+   ========================================= */
+
+async function changeNavigationVisualTheme(
+  user: RouterTestUser,
+  theme: NavigationVisualTheme,
+) {
+  const currentTheme =
+    document.documentElement.dataset.theme
+
+  if (currentTheme !== theme) {
+    await user.click(
+      screen.getByRole('button', {
+        name:
+          theme === 'light'
+            ? 'Activar tema claro'
+            : 'Activar tema oscuro',
+      }),
+    )
+  }
+
+  await waitFor(() => {
+    expectNavigationVisualTheme(
+      theme,
+    )
+  })
+}
+
+/* =========================================
+   THEME PREFERENCE LIFECYCLE TESTS
+   4 TESTS
+   ========================================= */
+
+describe('AppRouter visual theme lifecycle', () => {
+  /* =======================================
+     NAV-LC17
+     LIGHT THEME PERSISTENCE
+     ======================================= */
+
+  it('should preserve the light theme across home module navigation', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await changeNavigationVisualTheme(
+      user,
+      'light',
+    )
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await navigateFromBottom(
+      user,
+      'shopping',
+    )
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await navigateFromHomeSidebar(
+      user,
+      'inventory',
+    )
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    expectNavigationInitialInventory()
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+  })
+
+  /* =======================================
+     NAV-LC18
+     DARK THEME AND ROUTER HISTORY
+     ======================================= */
+
+  it('should preserve the dark theme across navigation and browser history', async () => {
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      'light',
+    )
+
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await changeNavigationVisualTheme(
+      user,
+      'dark',
+    )
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await navigateFromBottom(
+      user,
+      'shopping',
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await navigateBack(
+      HOME_PATH,
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await navigateBack(
+      INVENTORY_PATH,
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await navigateForward(
+      HOME_PATH,
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+
+    await navigateForward(
+      SHOPPING_PATH,
+    )
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+  })
+
+  /* =======================================
+     NAV-LC19
+     SAVED THEME RESTORATION
+     ======================================= */
+
+  it('should restore the saved theme after unmounting and remounting the application', async () => {
+    const firstRender =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await changeNavigationVisualTheme(
+      firstRender.user,
+      'light',
+    )
+
+    firstRender.unmount()
+
+    expect(
+      localStorage.getItem(
+        THEME_STORAGE_KEY,
+      ),
+    ).toBe('light')
+
+    const secondRender =
+      renderAppRouter({
+        initialEntries: [
+          SHOPPING_PATH,
+        ],
+      })
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await changeNavigationVisualTheme(
+      secondRender.user,
+      'dark',
+    )
+
+    secondRender.unmount()
+
+    expect(
+      localStorage.getItem(
+        THEME_STORAGE_KEY,
+      ),
+    ).toBe('dark')
+
+    renderAppRouter({
+      initialEntries: [
+        HOME_PATH,
+      ],
+    })
+
+    expectNavigationVisualTheme(
+      'dark',
+    )
+  })
+
+  /* =======================================
+     NAV-LC20
+     THEME AND HOME DATA RESET
+     ======================================= */
+
+  it('should preserve the visual theme when restoring demonstration home data', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await changeNavigationVisualTheme(
+      user,
+      'light',
+    )
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      3,
+    )
+
+    expectNavigationMilkStock(4)
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await openNavigationResetDialog(
+      user,
+    )
+
+    await cancelNavigationReset(
+      user,
+    )
+
+    expectNavigationMilkStock(4)
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await openNavigationResetDialog(
+      user,
+    )
+
+    await confirmNavigationReset(
+      user,
+    )
+
+    expectNavigationInitialInventory()
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    await navigateThroughHomeModules(
+      user,
+    )
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    expectNavigationInitialInventory()
+
+    await changeNavigationVisualTheme(
+      user,
+      'dark',
+    )
+
+    expectNavigationInitialInventory()
+  }, 30000)
+})
