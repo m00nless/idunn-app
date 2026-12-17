@@ -1,6 +1,9 @@
 ﻿
 // @vitest-environment jsdom
 
+
+// @vitest-environment jsdom
+
 import {
   describe,
   expect,
@@ -8,6 +11,7 @@ import {
 } from 'vitest'
 
 import {
+  fireEvent,
   render,
   screen,
   within,
@@ -17,6 +21,11 @@ import userEvent from '@testing-library/user-event'
 
 import {
   HomeDataProvider,
+  useHomeData,
+} from '../../../app/providers/HomeDataProvider'
+
+import type {
+  HomeDataState,
 } from '../../../app/providers/HomeDataProvider'
 
 import {
@@ -26,6 +35,7 @@ import {
 import {
   InventoryPage,
 } from '../pages/InventoryPage'
+
 
 /* =========================================
    INVENTORY PAGE
@@ -97,9 +107,45 @@ const SUFFICIENT_STOCK_PRODUCT_NAMES = [
   'Manzanas',
 ] as const
 
+
+/* =========================================
+   SHARED HOME DATA OBSERVER
+   ========================================= */
+
+function InventoryHomeDataObserver() {
+  const { state } = useHomeData()
+
+  return (
+    <output
+      hidden
+      data-testid="inventory-home-data-state"
+    >
+      {JSON.stringify(state)}
+    </output>
+  )
+}
+
+function getInventoryHomeDataState(): HomeDataState {
+  const observer = screen.getByTestId(
+    'inventory-home-data-state',
+  )
+
+  if (!observer.textContent) {
+    throw new Error(
+      'Shared home data snapshot not available',
+    )
+  }
+
+  return JSON.parse(
+    observer.textContent,
+  ) as HomeDataState
+}
+
+
 /* =========================================
    RENDER HELPER
    ========================================= */
+
 
 function renderInventoryPage() {
   const user = userEvent.setup()
@@ -110,6 +156,8 @@ function renderInventoryPage() {
   const result = render(
     <HomeDataProvider initialState={initialState}>
       <InventoryPage />
+
+      <InventoryHomeDataObserver />
     </HomeDataProvider>,
   )
 
@@ -119,6 +167,7 @@ function renderInventoryPage() {
     initialState,
   }
 }
+
 
 /* =========================================
    PAGE ACTION HELPERS
@@ -1379,5 +1428,217 @@ describe('InventoryPage presentation controls', () => {
     expect(
       getInventorySortControl(),
     ).toBeDisabled()
+  })
+})
+
+
+/* =========================================
+   BLOCK E
+   RESET STATE INTEGRITY HELPERS
+   ========================================= */
+
+function getResetTestMilkStock(): number {
+  const state =
+    getInventoryHomeDataState()
+
+  const product = state.homeProducts.find(
+    (item) =>
+      item.productId === 'product-1',
+  )
+
+  if (!product) {
+    throw new Error(
+      'Milk inventory product not found',
+    )
+  }
+
+  return product.stock
+}
+
+async function increaseResetTestMilkStock(
+  user: ReturnType<typeof userEvent.setup>,
+  times = 1,
+) {
+  const product = screen.getByRole(
+    'article',
+    {
+      name: 'Leche entera',
+    },
+  )
+
+  const increaseButton = within(
+    product,
+  ).getByRole('button', {
+    name: 'Aumentar stock de Leche entera',
+  })
+
+  for (let index = 0; index < times; index++) {
+    await user.click(increaseButton)
+  }
+}
+
+async function openResetConfirmation(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await user.click(
+    getResetDemoButton(),
+  )
+
+  return getResetDemoDialog()
+}
+
+async function cancelResetConfirmation(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await user.click(
+    getDialogCancelButton(
+      getResetDemoDialog(),
+    ),
+  )
+}
+
+async function confirmResetConfirmation(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await user.click(
+    getResetConfirmButton(),
+  )
+}
+
+function expectResetDialogClosed() {
+  expect(
+    screen.queryByRole('dialog'),
+  ).not.toBeInTheDocument()
+
+  expect(
+    getResetDemoButton(),
+  ).toBeEnabled()
+
+  expect(
+    getAddProductButton(),
+  ).toBeEnabled()
+}
+
+
+/* =========================================
+   BLOCK E.2.2
+   RESET CANCELLATION INTEGRITY
+   ========================================= */
+
+describe('InventoryPage reset cancellation integrity', () => {
+  it('should preserve the complete shared state when opening the reset confirmation', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      3,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(4)
+
+    expect(
+      modifiedState.stockMovements,
+    ).toHaveLength(
+      initialState.stockMovements.length + 3,
+    )
+
+    expect(
+      modifiedState.demoVersion,
+    ).toBe(initialState.demoVersion)
+
+    expect(
+      modifiedState,
+    ).not.toEqual(initialState)
+
+    await openResetConfirmation(user)
+
+    expect(
+      getResetDemoDialog(),
+    ).toBeInTheDocument()
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+  })
+
+  it('should preserve all modified home data when cancelling the reset', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      3,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    await openResetConfirmation(user)
+
+    await cancelResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(4)
+
+    expect(
+      getInventoryHomeDataState().demoVersion,
+    ).toBe(initialState.demoVersion)
+
+    expect(
+      getInventoryHomeDataState().stockMovements,
+    ).toHaveLength(
+      initialState.stockMovements.length + 3,
+    )
+  })
+
+  it('should preserve the complete shared state when the reset dialog receives a native cancel event', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      2,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    const dialog =
+      await openResetConfirmation(user)
+
+    fireEvent(
+      dialog,
+      new Event('cancel', {
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+
+    expectResetDialogClosed()
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(3)
+
+    expect(
+      getInventoryHomeDataState().demoVersion,
+    ).toBe(initialState.demoVersion)
   })
 })
