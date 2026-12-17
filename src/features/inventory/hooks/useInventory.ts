@@ -1,6 +1,17 @@
-import { useState } from 'react'
 
-import { isAvailableCatalogProduct } from '../utils/inventoryCatalog.utils'
+import {
+  useMemo,
+  useState,
+} from 'react'
+
+import {
+  useHomeData,
+} from '../../../app/providers/HomeDataProvider'
+
+import type {
+  HomeMutationMetadata,
+  HomeMutationResult,
+} from '../../../app/providers/HomeDataProvider'
 
 import type {
   InventoryFilterValues,
@@ -8,41 +19,30 @@ import type {
   InventoryItemChanges,
   NewInventoryProduct,
   InventoryLocationFilter,
-  StorageLocation,
   StockAdjustment,
-  StockMovement,
 } from '../types/inventory.types'
 
 import {
   DEFAULT_INVENTORY_FILTERS,
-  STORAGE_LOCATION_OPTIONS,
 } from '../constants/inventory.constants'
 
 import {
-  inventoryMock,
-  inventoryCategoriesMock,
-  stockMovementsMock,
-} from '../mocks/inventory.mock'
-
-import {
-  inventoryCatalogMock,
-} from '../mocks/inventoryCatalog.mock'
-
-import {
-  calculateStockAdjustment,
   filterInventoryItems,
   getInventoryCounts,
   getInventoryActiveFilterCount,
-  isValidInventoryStock,
-  findExistingInventoryProduct,
 } from '../utils/inventory.utils'
 
-/* =========================================
-   DEMONSTRATION HOME
-   ========================================= */
+import {
+  selectInventoryItems,
+  selectInventoryCatalog,
+  selectInventoryCategories,
+  selectInventoryMovements,
+} from '../utils/inventory.selectors'
 
-const demoHomeId =
-  inventoryMock[0]?.homeId ?? 'demo'
+/* =========================================
+   IDUNN - INVENTORY HOOK
+   SHARED HOME STATE
+   ========================================= */
 
 /* =========================================
    TYPES
@@ -64,53 +64,49 @@ type InventoryDialog =
     }
   | null
 
-interface InventoryDemoState {
-  items: InventoryItemData[]
-  movements: StockMovement[]
+/* =========================================
+   LOCAL INTERFACE STATE
+   ========================================= */
+
+interface InventoryInterfaceState {
   error: string | null
   dialog: InventoryDialog
 }
 
-/* =========================================
-   INITIAL STATE
-   ========================================= */
-
-function createDemoState(): InventoryDemoState {
+function createInterfaceState():
+  InventoryInterfaceState {
   return {
-    items: inventoryMock.map((item) => ({
-      ...item,
-      product: {
-        ...item.product,
-      },
-    })),
-
-    movements: stockMovementsMock.map(
-      (movement) => ({
-        ...movement,
-      }),
-    ),
-
     error: null,
     dialog: null,
   }
 }
 
-function createDefaultFilters(): InventoryFilterValues {
+/* =========================================
+   DEFAULT FILTERS
+   ========================================= */
+
+function createDefaultFilters():
+  InventoryFilterValues {
   return {
     ...DEFAULT_INVENTORY_FILTERS,
+
     category: {
       kind: 'all',
     },
   }
 }
 
-function isValidLocation(
-  location: StorageLocation | null,
-): boolean {
-  return (
-    location === null ||
-    STORAGE_LOCATION_OPTIONS.includes(location)
-  )
+/* =========================================
+   MUTATION METADATA
+   ========================================= */
+
+function createMutationMetadata():
+  HomeMutationMetadata {
+  return {
+    timestamp: new Date().toISOString(),
+
+    userId: null,
+  }
 }
 
 /* =========================================
@@ -118,27 +114,103 @@ function isValidLocation(
    ========================================= */
 
 export function useInventory() {
-  const [demo, setDemo] =
-    useState<InventoryDemoState>(createDemoState)
 
-  const [demoVersion, setDemoVersion] =
-    useState(0)
+  /* =======================================
+     SHARED HOME STATE
+     ======================================= */
 
   const {
-    items,
-    movements,
-    error,
-    dialog,
-  } = demo
+    state,
+    executeAction,
+    resetDemo: resetHomeDemo,
+  } = useHomeData()
 
-  /* FILTERS */
+  const demoHomeId = state.homeId
 
-  const [filters, setFilters] =
-    useState<InventoryFilterValues>(
-      createDefaultFilters,
+  const demoVersion = state.demoVersion
+
+  /* =======================================
+     LOCAL INTERFACE STATE
+     ======================================= */
+
+  const [
+    interfaceState,
+    setInterfaceState,
+  ] = useState<InventoryInterfaceState>(
+    createInterfaceState,
+  )
+
+  /* =======================================
+     LOCAL FILTERS
+     ======================================= */
+
+  const [
+    filters,
+    setFilters,
+  ] = useState<InventoryFilterValues>(
+    createDefaultFilters,
+  )
+
+  /* =======================================
+     DEMONSTRATION VERSION SYNCHRONIZATION
+     ======================================= */
+
+  const [
+    interfaceDemoVersion,
+    setInterfaceDemoVersion,
+  ] = useState(demoVersion)
+
+  const hasDemoVersionChanged =
+    interfaceDemoVersion !== demoVersion
+
+  if (hasDemoVersionChanged) {
+    setInterfaceDemoVersion(demoVersion)
+
+    setInterfaceState(
+      createInterfaceState(),
     )
 
-  /* SELECTED PRODUCT */
+    setFilters(
+      createDefaultFilters(),
+    )
+  }
+
+  const {
+    error,
+    dialog,
+  } = interfaceState
+
+  /* =======================================
+     INVENTORY SELECTORS
+     ======================================= */
+
+  const items = useMemo(
+    () => selectInventoryItems(state),
+
+    [state],
+  )
+
+  const movements = useMemo(
+    () => selectInventoryMovements(state),
+
+    [state],
+  )
+
+  const categories = useMemo(
+    () => selectInventoryCategories(state),
+
+    [state],
+  )
+
+  const catalog = useMemo(
+    () => selectInventoryCatalog(state),
+
+    [state],
+  )
+
+  /* =======================================
+     SELECTED PRODUCT
+     ======================================= */
 
   const dialogItemId =
     dialog?.kind === 'movement' ||
@@ -156,31 +228,68 @@ export function useInventory() {
             item.homeId === demoHomeId,
         )
 
-  /* DERIVED DATA */
+  /* =======================================
+     ORPHANED DIALOG PROTECTION
+     ======================================= */
 
-  const counts = getInventoryCounts(items)
+  if (
+    !hasDemoVersionChanged &&
+    dialogItemId !== null &&
+    !selectedItem
+  ) {
+    setInterfaceState({
+      error:
+        'El producto seleccionado ya no está disponible en la despensa.',
 
-  const visibleItems =
-    filterInventoryItems(items, filters)
-
-  const locationItems =
-    filterInventoryItems(items, {
-      ...createDefaultFilters(),
-      location: filters.location,
+      dialog: null,
     })
+  }
+
+  /* =======================================
+     DERIVED DATA
+     ======================================= */
+
+  const counts = useMemo(
+    () => getInventoryCounts(items),
+
+    [items],
+  )
+
+  const visibleItems = useMemo(
+    () => filterInventoryItems(
+      items,
+      filters,
+    ),
+
+    [items, filters],
+  )
+
+  const locationItems = useMemo(
+    () => filterInventoryItems(
+      items,
+      {
+        ...createDefaultFilters(),
+
+        location: filters.location,
+      },
+    ),
+
+    [items, filters.location],
+  )
 
   const hasActiveFilters =
     getInventoryActiveFilterCount(filters) > 0
 
-  /* =========================================
+  /* =======================================
      FILTER ACTIONS
-     ========================================= */
+     ======================================= */
 
   function handleLocationChange(
     location: InventoryLocationFilter,
   ) {
     setFilters((current) => ({
       ...current,
+
       location,
     }))
   }
@@ -189,444 +298,337 @@ export function useInventory() {
     setFilters(createDefaultFilters())
   }
 
-  /* =========================================
+  /* =======================================
+     INTERFACE FEEDBACK
+     ======================================= */
+
+  function setError(
+    message: string,
+    closeActiveDialog = false,
+  ) {
+    setInterfaceState((current) => ({
+      ...current,
+
+      error: message,
+
+      dialog: closeActiveDialog
+        ? null
+        : current.dialog,
+    }))
+  }
+
+  function clearError() {
+    setInterfaceState((current) => ({
+      ...current,
+
+      error: null,
+    }))
+  }
+
+  /* =======================================
      DIALOG ACTIONS
-     ========================================= */
+     ======================================= */
 
   function openAddDialog() {
-    setDemo((current) => ({
-      ...current,
+    setInterfaceState({
       error: null,
+
       dialog: {
         kind: 'add',
       },
-    }))
+    })
   }
 
   function openProductDialog(
     kind: 'movement' | 'edit' | 'history',
     itemId: string,
   ) {
-    setDemo((current) => {
-      const item = current.items.find(
-        (entry) =>
-          entry.id === itemId &&
-          entry.homeId === demoHomeId,
+    const item = items.find(
+      (entry) =>
+        entry.id === itemId &&
+        entry.homeId === demoHomeId,
+    )
+
+    if (
+      !item ||
+      (
+        kind !== 'history' &&
+        item.product.archivedAt !== null
+      )
+    ) {
+      setError(
+        'El producto no está disponible para esta operación.',
       )
 
-      if (
-        !item ||
-        (kind !== 'history' && item.product.archivedAt !== null)
-      ) {
-        return {
-          ...current,
-          error:
-            'El producto no está disponible para esta operación.',
-        }
-      }
+      return
+    }
 
-      return {
-        ...current,
-        error: null,
-        dialog: {
-          kind,
-          itemId: item.id,
-        },
-      }
+    setInterfaceState({
+      error: null,
+
+      dialog: {
+        kind,
+        itemId: item.id,
+      },
     })
   }
 
   function openMovementDialog(
     item: InventoryItemData,
   ) {
-    openProductDialog('movement', item.id)
+    openProductDialog(
+      'movement',
+      item.id,
+    )
   }
 
   function openEditDialog(
     item: InventoryItemData,
   ) {
-    openProductDialog('edit', item.id)
+    openProductDialog(
+      'edit',
+      item.id,
+    )
   }
 
   function openHistoryDialog(
     item: InventoryItemData,
   ) {
-    openProductDialog('history', item.id)
+    openProductDialog(
+      'history',
+      item.id,
+    )
   }
 
   function closeDialog() {
-    setDemo((current) => ({
-      ...current,
-      error: null,
-      dialog: null,
-    }))
+    setInterfaceState(
+      createInterfaceState(),
+    )
   }
 
-  /* =========================================
+  /* =======================================
+     MUTATION RESULT HANDLING
+     ======================================= */
+
+  function handleMutationResult(
+    result: HomeMutationResult,
+    closeDialogOnSuccess = false,
+  ): boolean {
+
+    if (result.status === 'error') {
+      setError(
+        result.message,
+
+        result.code === 'INVENTORY_NOT_FOUND',
+      )
+
+      return false
+    }
+
+    if (result.status === 'duplicate') {
+      setError(
+        'No se ha podido completar la operación porque existe un elemento duplicado.',
+      )
+
+      return false
+    }
+
+    if (closeDialogOnSuccess) {
+      closeDialog()
+    } else {
+      clearError()
+    }
+
+    return true
+  }
+
+  /* =======================================
      ADD INVENTORY PRODUCT
-     ========================================= */
+     ======================================= */
 
   function handleAddProduct(
     values: NewInventoryProduct,
   ) {
-    const itemId = crypto.randomUUID()
-    const movementId = crypto.randomUUID()
-    const timestamp = new Date().toISOString()
+    if (dialog?.kind !== 'add') {
+      return
+    }
 
-    setDemo((current) => {
-      if (current.dialog?.kind !== 'add') {
-        return current
-      }
+    const result = executeAction({
+      type: 'inventory/add',
 
-      const entry = inventoryCatalogMock.find(
-        (candidate) =>
-          candidate.product.id === values.productId,
-      )
+      payload: {
+        values,
 
-      if (
-        !entry ||
-        !isAvailableCatalogProduct(entry, demoHomeId)
-      ) {
-        return {
-          ...current,
-          error:
-            'El producto no está disponible en el catálogo del hogar.',
-        }
-      }
+        homeProductId: crypto.randomUUID(),
 
-      const existingProduct =
-        findExistingInventoryProduct(
-          current.items,
-          demoHomeId,
-          values.productId,
-        )
+        movementId: crypto.randomUUID(),
 
-      if (existingProduct) {
-        return {
-          ...current,
-          error:
-            'Este producto ya existe en tu despensa.',
-        }
-      }
-
-      if (
-        !isValidInventoryStock(values.stock) ||
-        !isValidInventoryStock(values.minStock)
-      ) {
-        return {
-          ...current,
-          error:
-            'Introduce cantidades enteras dentro de los límites permitidos.',
-        }
-      }
-
-      if (!isValidLocation(values.location)) {
-        return {
-          ...current,
-          error:
-            'Selecciona una ubicación válida.',
-        }
-      }
-
-      const newItem: InventoryItemData = {
-        id: itemId,
-        homeId: demoHomeId,
-        productId: entry.product.id,
-
-        product: {
-          ...entry.product,
-        },
-
-        stock: values.stock,
-        minStock: values.minStock,
-        location: values.location,
-        createdBy: null,
-        updatedAt: timestamp,
-        categoryName: entry.categoryName,
-        icon: entry.icon,
-      }
-
-      const initialMovement: StockMovement | null =
-        values.stock > 0
-          ? {
-              id: movementId,
-              homeProductId: itemId,
-              delta: values.stock,
-              stockAfter: values.stock,
-              reason: 'initial',
-              userId: null,
-              createdAt: timestamp,
-            }
-          : null
-
-      return {
-        ...current,
-
-        items: [
-          newItem,
-          ...current.items,
-        ],
-
-        movements:
-          initialMovement
-            ? [
-                initialMovement,
-                ...current.movements,
-              ]
-            : current.movements,
-
-        error: null,
-        dialog: null,
-      }
+        metadata: createMutationMetadata(),
+      },
     })
+
+    handleMutationResult(
+      result,
+      true,
+    )
   }
 
-  /* =========================================
+  /* =======================================
      EDIT INVENTORY PRODUCT
-     ========================================= */
+     ======================================= */
 
   function handleEditProduct(
     changes: InventoryItemChanges,
   ) {
-    const timestamp = new Date().toISOString()
+    if (dialog?.kind !== 'edit') {
+      return
+    }
 
-    setDemo((current) => {
-      if (current.dialog?.kind !== 'edit') {
-        return current
-      }
+    const result = executeAction({
+      type: 'inventory/edit',
 
-      const itemId = current.dialog.itemId
+      payload: {
+        homeProductId: dialog.itemId,
 
-      const item = current.items.find(
-        (entry) =>
-          entry.id === itemId &&
-          entry.homeId === demoHomeId,
-      )
+        changes,
 
-      if (!item) {
-        return {
-          ...current,
-          error: 'El producto ya no está disponible.',
-          dialog: null,
-        }
-      }
-
-      if (item.product.archivedAt !== null) {
-        return {
-          ...current,
-          error:
-            'No se puede modificar un producto archivado.',
-        }
-      }
-
-      if (!isValidInventoryStock(changes.minStock)) {
-        return {
-          ...current,
-          error: 'El stock mínimo no es válido.',
-        }
-      }
-
-      if (!isValidLocation(changes.location)) {
-        return {
-          ...current,
-          error:
-            'La ubicación seleccionada no es válida.',
-        }
-      }
-
-      const hasChanges =
-        item.minStock !== changes.minStock ||
-        item.location !== changes.location
-
-      if (!hasChanges) {
-        return {
-          ...current,
-          error: null,
-          dialog: null,
-        }
-      }
-
-      return {
-        ...current,
-
-        items: current.items.map(
-          (entry) =>
-            entry.id === itemId
-              ? {
-                  ...entry,
-                  minStock: changes.minStock,
-                  location: changes.location,
-                  updatedAt: timestamp,
-                }
-              : entry,
-        ),
-
-        error: null,
-        dialog: null,
-      }
+        metadata: createMutationMetadata(),
+      },
     })
+
+    handleMutationResult(
+      result,
+      true,
+    )
   }
 
-  /* =========================================
+  /* =======================================
      STOCK ADJUSTMENTS
-     ========================================= */
+     ======================================= */
 
   function registerStockAdjustment(
     adjustment: StockAdjustment,
     closeDialogOnSuccess = false,
   ) {
-    const movementId = crypto.randomUUID()
-    const timestamp = new Date().toISOString()
-
-    setDemo((current) => {
-      if (
-        closeDialogOnSuccess &&
-        (
-          current.dialog?.kind !== 'movement' ||
-          current.dialog.itemId !==
-            adjustment.homeProductId
-        )
-      ) {
-        return current
-      }
-
-      const item = current.items.find(
-        (entry) =>
-          entry.id === adjustment.homeProductId &&
-          entry.homeId === demoHomeId,
+    if (
+      closeDialogOnSuccess &&
+      (
+        dialog?.kind !== 'movement' ||
+        dialog.itemId !==
+          adjustment.homeProductId
       )
+    ) {
+      return
+    }
 
-      if (!item) {
-        return {
-          ...current,
-          error: 'El producto ya no está disponible.',
-          dialog: null,
-        }
-      }
+    const result = executeAction({
+      type: 'inventory/adjust-stock',
 
-      if (item.product.archivedAt !== null) {
-        return {
-          ...current,
-          error:
-            'No se puede modificar un producto archivado.',
-        }
-      }
+      payload: {
+        adjustment,
 
-      if (
-        (
-          adjustment.reason === 'purchase' &&
-          adjustment.delta <= 0
-        ) ||
-        (
-          adjustment.reason === 'consumption' &&
-          adjustment.delta >= 0
-        )
-      ) {
-        return {
-          ...current,
-          error:
-            'El motivo no corresponde al tipo de movimiento.',
-        }
-      }
+        movementId: crypto.randomUUID(),
 
-      const result =
-        calculateStockAdjustment(item, adjustment)
-
-      if (result.status === 'error') {
-        return {
-          ...current,
-          error: result.message,
-        }
-      }
-
-      const movement: StockMovement = {
-        id: movementId,
-        homeProductId: item.id,
-        delta: adjustment.delta,
-        stockAfter: result.stockAfter,
-        reason: adjustment.reason,
-        userId: null,
-        createdAt: timestamp,
-      }
-
-      return {
-        ...current,
-
-        items: current.items.map(
-          (entry) =>
-            entry.id === item.id
-              ? {
-                  ...entry,
-                  stock: result.stockAfter,
-                  updatedAt: timestamp,
-                }
-              : entry,
-        ),
-
-        movements: [
-          movement,
-          ...current.movements,
-        ],
-
-        error: null,
-
-        dialog:
-          closeDialogOnSuccess
-            ? null
-            : current.dialog,
-      }
+        metadata: createMutationMetadata(),
+      },
     })
+
+    handleMutationResult(
+      result,
+
+      closeDialogOnSuccess,
+    )
   }
 
   function handleAdjustStock(
     adjustment: StockAdjustment,
   ) {
-    registerStockAdjustment(adjustment)
+    registerStockAdjustment(
+      adjustment,
+    )
   }
 
   function handleStockMovementSubmit(
     adjustment: StockAdjustment,
   ) {
-    registerStockAdjustment(adjustment, true)
+    registerStockAdjustment(
+      adjustment,
+
+      true,
+    )
   }
 
-  /* =========================================
+  /* =======================================
      RESET DEMONSTRATION
-     ========================================= */
+     ======================================= */
 
   function resetDemo() {
-    setDemo(createDemoState())
-    clearFilters()
-    setDemoVersion((current) => current + 1)
+    const result = resetHomeDemo()
+
+    handleMutationResult(
+      result,
+
+      true,
+    )
   }
+
+  /* =======================================
+     PUBLIC HOOK CONTRACT
+     ======================================= */
 
   return {
     demoHomeId,
+
     items,
+
     movements,
+
     error,
+
     dialog,
+
     demoVersion,
+
     filters,
+
     selectedItem,
+
     counts,
+
     visibleItems,
+
     locationItems,
+
     hasActiveFilters,
-    categories: inventoryCategoriesMock,
-    catalog: inventoryCatalogMock,
+
+    categories,
+
+    catalog,
+
     setFilters,
+
     handleLocationChange,
+
     clearFilters,
+
     openAddDialog,
+
     openMovementDialog,
+
     openEditDialog,
+
     openHistoryDialog,
+
     closeDialog,
+
     handleAddProduct,
+
     handleEditProduct,
+
     handleAdjustStock,
+
     handleStockMovementSubmit,
+
     resetDemo,
   }
 }

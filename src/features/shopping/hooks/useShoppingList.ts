@@ -1,5 +1,15 @@
+import {
+  useMemo,
+  useState,
+} from 'react'
 
-import { useState } from 'react'
+import {
+  useHomeData,
+} from '../../../app/providers/HomeDataProvider'
+
+import type {
+  HomeMutationResult,
+} from '../../../app/providers/HomeDataProvider'
 
 import type {
   ShoppingItemData,
@@ -14,21 +24,17 @@ import type {
 import {
   DEFAULT_SHOPPING_FILTERS,
   filterShoppingItems,
-  findShoppingDuplicate,
   getShoppingCategories,
   getShoppingCounts,
   getActiveFilterCount,
-  isValidShoppingQuantity,
 } from '../utils/shopping.utils'
 
-/* ========================================
-   HOOK OPTIONS
-   ======================================== */
-
-export interface UseShoppingListOptions {
-  initialItems: readonly ShoppingItemData[]
-  products: readonly ShoppingCatalogProduct[]
-}
+import {
+  selectShoppingItems,
+  selectShoppingCatalog,
+  selectShoppingRestockItems,
+  selectAppliedShoppingItemIds,
+} from '../utils/shopping.selectors'
 
 /* ========================================
    HOOK RESULT
@@ -38,6 +44,10 @@ export interface UseShoppingListResult {
   items: readonly ShoppingItemData[]
 
   products: readonly ShoppingCatalogProduct[]
+
+  restockItems: readonly ShoppingItemData[]
+
+  appliedItemIds: ReadonlySet<string>
 
   visibleItems: readonly ShoppingItemData[]
 
@@ -95,57 +105,118 @@ export interface UseShoppingListResult {
 }
 
 /* ========================================
-   CLONE INITIAL ITEMS
+   DEFAULT FILTERS
    ======================================== */
 
-function cloneShoppingItems(
-  items: readonly ShoppingItemData[],
-): ShoppingItemData[] {
-  return items.map((item) => ({
-    ...item,
-  }))
+function createDefaultFilters():
+  ShoppingFilterValues {
+  return {
+    ...DEFAULT_SHOPPING_FILTERS,
+  }
 }
 
 /* ========================================
    USE SHOPPING LIST
+
+   Shared home data integration.
    ======================================== */
 
-export function useShoppingList({
-  initialItems,
-  products,
-}: UseShoppingListOptions): UseShoppingListResult {
+export function useShoppingList():
+  UseShoppingListResult {
 
   /* ========================================
-     STATE
+     SHARED HOME DATA
      ======================================== */
 
-  const [items, setItems] =
-    useState<ShoppingItemData[]>(() =>
-      cloneShoppingItems(initialItems),
-    )
+  const {
+    state,
+    executeAction,
+    resetDemo: resetHomeDemo,
+  } = useHomeData()
+
+  const demoVersion =
+    state.demoVersion
+
+  /* ========================================
+     LOCAL INTERFACE STATE
+     ======================================== */
 
   const [filters, setFilters] =
-    useState<ShoppingFilterValues>(() => ({
-      ...DEFAULT_SHOPPING_FILTERS,
-    }))
+    useState<ShoppingFilterValues>(
+      createDefaultFilters,
+    )
 
   const [actionMessage, setActionMessage] =
     useState('')
 
-  const [demoVersion, setDemoVersion] =
-    useState(0)
+  const [
+    interfaceDemoVersion,
+    setInterfaceDemoVersion,
+  ] = useState(demoVersion)
 
   /* ========================================
-     DERIVED DATA
+     SYNCHRONIZE SHARED DEMO RESET
      ======================================== */
 
-  const counts = getShoppingCounts(items)
+  if (
+    interfaceDemoVersion !== demoVersion
+  ) {
+    setInterfaceDemoVersion(
+      demoVersion,
+    )
 
-  const categories =
-    getShoppingCategories(items)
+    setFilters(
+      createDefaultFilters(),
+    )
 
-  const visibleItems =
-    filterShoppingItems(items, filters)
+    setActionMessage('')
+  }
+
+  /* ========================================
+     SHARED DATA SELECTORS
+     ======================================== */
+
+  const items = useMemo(
+    () => selectShoppingItems(state),
+    [state],
+  )
+
+  const products = useMemo(
+    () => selectShoppingCatalog(state),
+    [state],
+  )
+
+  const restockItems = useMemo(
+    () => selectShoppingRestockItems(state),
+    [state],
+  )
+
+  const appliedItemIds = useMemo(
+    () => selectAppliedShoppingItemIds(state),
+    [state],
+  )
+
+  /* ========================================
+     DERIVED SHOPPING DATA
+     ======================================== */
+
+  const counts = useMemo(
+    () => getShoppingCounts(items),
+    [items],
+  )
+
+  const categories = useMemo(
+    () => getShoppingCategories(items),
+    [items],
+  )
+
+  const visibleItems = useMemo(
+    () => filterShoppingItems(
+      items,
+      filters,
+    ),
+    [items, filters],
+  )
 
   const activeFilterCount =
     getActiveFilterCount(filters)
@@ -165,13 +236,13 @@ export function useShoppingList({
      ======================================== */
 
   function clearFilters() {
-    setFilters({
-      ...DEFAULT_SHOPPING_FILTERS,
-    })
+    setFilters(
+      createDefaultFilters(),
+    )
   }
 
   /* ========================================
-     CLEAR ACTION MESSAGE
+     ACTION FEEDBACK
      ======================================== */
 
   function clearActionMessage() {
@@ -179,164 +250,86 @@ export function useShoppingList({
   }
 
   /* ========================================
+     MUTATION RESULT HANDLER
+     ======================================== */
+
+  function handleMutationResult(
+    result: HomeMutationResult,
+  ): boolean {
+    if (result.status === 'error') {
+      setActionMessage(
+        result.message,
+      )
+
+      return false
+    }
+
+    if (result.status === 'duplicate') {
+      setActionMessage(
+        'Ya existe un artículo pendiente ' +
+        'con ese producto y unidad.',
+      )
+
+      return false
+    }
+
+    clearActionMessage()
+
+    return true
+  }
+
+  /* ========================================
      ADD SHOPPING ITEM
      ======================================== */
 
   function addItem(
-    draft: NewShoppingItem,
+    item: NewShoppingItem,
     mergeId?: string,
   ): AddShoppingItemResult {
-    const name = draft.name.trim()
-    const unit = draft.unit.trim()
+    const itemId =
+      crypto.randomUUID()
 
-    /* Validate basic item information */
+    const result =
+      executeAction({
+        type: 'shopping/add',
 
-    if (
-      !name ||
-      !unit ||
-      !isValidShoppingQuantity(draft.quantity)
-    ) {
+        payload: {
+          item,
+          itemId,
+
+          ...(mergeId !== undefined
+            ? { mergeId }
+            : {}),
+        },
+      })
+
+    if (result.status === 'error') {
       return {
         status: 'error',
-        message: 'Revisa los datos del artículo.',
+        message: result.message,
       }
     }
 
-    let candidate: NewShoppingItem = {
-      ...draft,
-      name,
-      unit,
-    }
-
-    /* ========================================
-       VALIDATE LINKED PRODUCT
-       ======================================== */
-
-    if (draft.productId) {
-      const product = products.find(
-        (entry) =>
-          entry.id === draft.productId,
-      )
-
-      if (!product) {
-        return {
-          status: 'error',
-          message:
-            'El producto ya no está disponible.',
-        }
-      }
-
-      candidate = {
-        productId: product.id,
-        name: product.name,
-        quantity: draft.quantity,
-        unit: product.unit,
-        category: product.category,
-        icon: product.icon,
-
-        ...(product.inventory
-          ? {
-              homeProductId:
-                product.inventory.id,
-            }
-          : {}),
-      }
-    } else if (draft.homeProductId) {
+    if (result.status === 'duplicate') {
       return {
-        status: 'error',
-        message:
-          'La vinculación del producto no es válida.',
+        status: 'duplicate',
+        item: result.item,
       }
     }
-
-    /* ========================================
-       CHECK DUPLICATES
-       ======================================== */
-
-    const duplicate =
-      findShoppingDuplicate(
-        items,
-        candidate,
-      )
-
-    /* ========================================
-       MERGE EXISTING ITEM
-       ======================================== */
-
-    if (duplicate) {
-      if (mergeId !== duplicate.id) {
-        return {
-          status: 'duplicate',
-          item: duplicate,
-        }
-      }
-
-      const nextQuantity =
-        duplicate.quantity +
-        candidate.quantity
-
-      if (
-        !isValidShoppingQuantity(nextQuantity)
-      ) {
-        return {
-          status: 'error',
-          message:
-            'La cantidad total supera el máximo permitido.',
-        }
-      }
-
-      setItems((currentItems) =>
-        currentItems.map((item) =>
-          item.id === duplicate.id &&
-          !item.purchased
-            ? {
-                ...item,
-                quantity: nextQuantity,
-              }
-            : item,
-        ),
-      )
-
-      clearFilters()
-      clearActionMessage()
-
-      return {
-        status: 'merged',
-      }
-    }
-
-    /* ========================================
-       REJECT STALE MERGE CONFIRMATION
-       ======================================== */
-
-    if (mergeId) {
-      return {
-        status: 'error',
-        message:
-          'El artículo ha cambiado. Revisa la selección.',
-      }
-    }
-
-    /* ========================================
-       CREATE NEW ITEM
-       ======================================== */
-
-    const newItem: ShoppingItemData = {
-      ...candidate,
-      id: crypto.randomUUID(),
-      purchased: false,
-    }
-
-    setItems((currentItems) => [
-      newItem,
-      ...currentItems,
-    ])
 
     clearFilters()
     clearActionMessage()
 
+    const wasAdded =
+      result.state.shoppingItems.some(
+        (entry) =>
+          entry.id === itemId,
+      )
+
     return {
-      status: 'added',
+      status: wasAdded
+        ? 'added'
+        : 'merged',
     }
   }
 
@@ -348,49 +341,17 @@ export function useShoppingList({
     id: string,
     purchased: boolean,
   ) {
-    const target = items.find(
-      (item) => item.id === id,
-    )
+    const result =
+      executeAction({
+        type: 'shopping/toggle',
 
-    if (
-      !target ||
-      target.purchased === purchased
-    ) {
-      return
-    }
+        payload: {
+          itemId: id,
+          purchased,
+        },
+      })
 
-    /* Prevent duplicate pending items */
-
-    if (!purchased) {
-      const duplicate =
-        findShoppingDuplicate(
-          items,
-          target,
-          id,
-        )
-
-      if (duplicate) {
-        setActionMessage(
-          `Ya tienes ${target.name} pendiente. ` +
-          'No se ha cambiado el artículo comprado.',
-        )
-
-        return
-      }
-    }
-
-    clearActionMessage()
-
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              purchased,
-            }
-          : item,
-      ),
-    )
+    handleMutationResult(result)
   }
 
   /* ========================================
@@ -401,25 +362,17 @@ export function useShoppingList({
     id: string,
     quantity: number,
   ) {
-    if (
-      !isValidShoppingQuantity(quantity)
-    ) {
-      return
-    }
+    const result =
+      executeAction({
+        type: 'shopping/update-quantity',
 
-    clearActionMessage()
+        payload: {
+          itemId: id,
+          quantity,
+        },
+      })
 
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id &&
-        !item.purchased
-          ? {
-              ...item,
-              quantity,
-            }
-          : item,
-      ),
-    )
+    handleMutationResult(result)
   }
 
   /* ========================================
@@ -430,76 +383,26 @@ export function useShoppingList({
     id: string,
     changes: ShoppingItemChanges,
   ): string | void {
-    const target = items.find(
-      (item) => item.id === id,
-    )
+    const result =
+      executeAction({
+        type: 'shopping/edit',
 
-    if (!target || target.purchased) {
-      return 'El artículo no se puede editar.'
+        payload: {
+          itemId: id,
+          changes,
+        },
+      })
+
+    if (result.status === 'error') {
+      return result.message
     }
 
-    /* Preserve linked product identity */
-
-    const isLinked =
-      Boolean(target.productId) ||
-      Boolean(target.homeProductId)
-
-    const name = isLinked
-      ? target.name
-      : changes.name.trim()
-
-    const unit = isLinked
-      ? target.unit
-      : changes.unit.trim()
-
-    /* Validate edited information */
-
-    if (
-      !name ||
-      !unit ||
-      !isValidShoppingQuantity(changes.quantity)
-    ) {
-      return 'Revisa los datos del artículo.'
-    }
-
-    const candidate: NewShoppingItem = {
-      ...target,
-      name,
-      unit,
-      quantity: changes.quantity,
-    }
-
-    /* Prevent duplicate edited items */
-
-    const duplicate =
-      findShoppingDuplicate(
-        items,
-        candidate,
-        id,
-      )
-
-    if (duplicate) {
+    if (result.status === 'duplicate') {
       return (
         'Ya existe un artículo pendiente ' +
         'con ese nombre o producto y unidad.'
       )
     }
-
-    /* Apply changes */
-
-    setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id &&
-        !item.purchased
-          ? {
-              ...item,
-              name,
-              unit,
-              quantity: changes.quantity,
-            }
-          : item,
-      ),
-    )
 
     clearActionMessage()
   }
@@ -508,31 +411,37 @@ export function useShoppingList({
      REMOVE SHOPPING ITEM
      ======================================== */
 
-  function removeItem(id: string) {
-    setItems((currentItems) =>
-      currentItems.filter(
-        (item) => item.id !== id,
-      ),
-    )
+  function removeItem(
+    id: string,
+  ) {
+    const result =
+      executeAction({
+        type: 'shopping/remove',
 
-    clearActionMessage()
+        payload: {
+          itemId: id,
+        },
+      })
+
+    handleMutationResult(result)
   }
 
   /* ========================================
-     RESET DEMO
+     RESET SHARED DEMO
      ======================================== */
 
   function resetDemo() {
-    setItems(
-      cloneShoppingItems(initialItems),
-    )
+    const result =
+      resetHomeDemo()
 
-    setDemoVersion(
-      (current) => current + 1,
-    )
+    if (
+      !handleMutationResult(result)
+    ) {
+      return
+    }
 
-    clearActionMessage()
     clearFilters()
+    clearActionMessage()
   }
 
   /* ========================================
@@ -542,6 +451,8 @@ export function useShoppingList({
   return {
     items,
     products,
+    restockItems,
+    appliedItemIds,
     visibleItems,
     counts,
     categories,
