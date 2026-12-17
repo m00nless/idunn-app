@@ -7285,3 +7285,442 @@ describe('AppRouter visual theme lifecycle', () => {
     expectNavigationInitialInventory()
   }, 30000)
 })
+
+/* =========================================
+   BLOCK 6.4.5.E
+   HOME DATA PROVIDER LIFECYCLE
+   ========================================= */
+
+/* =========================================
+   PROVIDER LIFECYCLE CONSTANTS
+   ========================================= */
+
+const NAVIGATION_OUTSIDE_HOME_PATH =
+  '/provider-lifecycle-not-found'
+
+/* =========================================
+   PROVIDER LIFECYCLE HELPERS
+   ========================================= */
+
+function renderProviderLifecycleTest() {
+  return renderAppRouter({
+    initialEntries: [
+      NAVIGATION_OUTSIDE_HOME_PATH,
+      INVENTORY_PATH,
+    ],
+    initialIndex: 1,
+  })
+}
+
+async function leaveNavigationHomeRoute() {
+  await navigateBack(
+    NAVIGATION_OUTSIDE_HOME_PATH,
+  )
+
+  expectInventoryPageAbsent()
+
+  expectNotFoundPage()
+
+  expectNavigationDialogsClosed()
+}
+
+async function returnNavigationHomeRoute() {
+  await navigateForward(
+    INVENTORY_PATH,
+  )
+
+  expectInventoryPage()
+
+  expectHomeLayout()
+
+  expectActiveDestination(
+    'inventory',
+  )
+}
+
+/* =========================================
+   HOME DATA PROVIDER LIFECYCLE TESTS
+   5 TESTS
+   ========================================= */
+
+describe('AppRouter home data provider lifecycle', () => {
+  /* =======================================
+     NAV-LC21
+     PROVIDER RETENTION INSIDE HOME ROUTE
+     ======================================= */
+
+  it('should retain the home data provider while navigating between home modules', async () => {
+    const { user } =
+      renderProviderLifecycleTest()
+
+    expectNavigationInitialInventory()
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      2,
+    )
+
+    expectNavigationMilkStock(3)
+
+    const historyBefore =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    await navigateThroughHomeModules(
+      user,
+    )
+
+    expectNavigationMilkStock(3)
+
+    const historyAfter =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    expect(historyAfter).toEqual(
+      historyBefore,
+    )
+
+    expectNavigationHistoryCount(
+      historyAfter,
+      3,
+    )
+  })
+
+  /* =======================================
+     NAV-LC22
+     PROVIDER UNMOUNT ON ROUTE EXIT
+     ======================================= */
+
+  it('should initialize fresh home data after leaving and reentering the home route', async () => {
+    const { user } =
+      renderProviderLifecycleTest()
+
+    const initialHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      3,
+    )
+
+    await editNavigationConfiguration(
+      user,
+      NAVIGATION_MILK,
+      {
+        minStock: 8,
+        location: 'Despensa',
+      },
+    )
+
+    await addNavigationInventoryProduct(
+      user,
+      {
+        name: NAVIGATION_COFFEE,
+        stock: 5,
+        minStock: 2,
+        location: 'Despensa',
+      },
+    )
+
+    expectNavigationMilkStock(
+      4,
+      8,
+    )
+
+    expect(
+      getNavigationInventoryCount(),
+    ).toBe(8)
+
+    await leaveNavigationHomeRoute()
+
+    await returnNavigationHomeRoute()
+
+    expectNavigationInitialInventory()
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+
+    await expectNavigationSavedConfiguration(
+      user,
+      NAVIGATION_MILK,
+      3,
+      'Nevera',
+    )
+
+    const restoredHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    expect(restoredHistory).toEqual(
+      initialHistory,
+    )
+  }, 30000)
+
+  /* =======================================
+     NAV-LC23
+     APPLICATION REMOUNT
+     ======================================= */
+
+  it('should restore initial home data when the application is unmounted and mounted again', async () => {
+    const firstRender =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await changeNavigationVisualTheme(
+      firstRender.user,
+      'light',
+    )
+
+    await increaseNavigationStock(
+      firstRender.user,
+      NAVIGATION_MILK,
+      4,
+    )
+
+    expectNavigationMilkStock(5)
+
+    const modifiedHistory =
+      await readNavigationHistory(
+        firstRender.user,
+        NAVIGATION_MILK,
+      )
+
+    expectNavigationHistoryCount(
+      modifiedHistory,
+      5,
+    )
+
+    firstRender.unmount()
+
+    expect(
+      screen.queryByRole('main'),
+    ).not.toBeInTheDocument()
+
+    expectNavigationDialogsClosed()
+
+    const secondRender =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationInitialInventory()
+
+    expectNavigationVisualTheme(
+      'light',
+    )
+
+    const restoredHistory =
+      await readNavigationHistory(
+        secondRender.user,
+        NAVIGATION_MILK,
+      )
+
+    expectNavigationHistoryCount(
+      restoredHistory,
+      1,
+    )
+
+    expectNavigationHistoryMovement(
+      restoredHistory,
+      {
+        reason: 'Stock inicial',
+        quantity: '+1 L',
+        stockAfter: '1 L',
+      },
+    )
+  })
+
+  /* =======================================
+     NAV-LC24
+     SUCCESSIVE PROVIDER ISOLATION
+     ======================================= */
+
+  it('should isolate successive home data provider instances from previous mutations', async () => {
+    const { user } =
+      renderProviderLifecycleTest()
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      2,
+    )
+
+    expectNavigationMilkStock(3)
+
+    await leaveNavigationHomeRoute()
+
+    await returnNavigationHomeRoute()
+
+    expectNavigationMilkStock(1)
+
+    await decreaseNavigationStock(
+      user,
+      NAVIGATION_EGGS,
+      1,
+    )
+
+    expectNavigationEggStock(1)
+
+    expectNavigationMilkStock(1)
+
+    const secondInstanceHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_EGGS,
+      )
+
+    expectNavigationHistoryCount(
+      secondInstanceHistory,
+      2,
+    )
+
+    await leaveNavigationHomeRoute()
+
+    await returnNavigationHomeRoute()
+
+    expectNavigationInitialInventory()
+
+    const milkHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    const eggsHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_EGGS,
+      )
+
+    expectNavigationHistoryCount(
+      milkHistory,
+      1,
+    )
+
+    expectNavigationHistoryCount(
+      eggsHistory,
+      1,
+    )
+  }, 30000)
+
+  /* =======================================
+     NAV-LC25
+     NEW MUTATIONS AFTER PROVIDER REMOUNT
+     ======================================= */
+
+  it('should support new inventory mutations after remounting the home data provider', async () => {
+    const { user } =
+      renderProviderLifecycleTest()
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      2,
+    )
+
+    await leaveNavigationHomeRoute()
+
+    await returnNavigationHomeRoute()
+
+    expectNavigationInitialInventory()
+
+    await increaseNavigationStock(
+      user,
+      NAVIGATION_MILK,
+      1,
+    )
+
+    await addNavigationInventoryProduct(
+      user,
+      {
+        name: NAVIGATION_COFFEE,
+        stock: 3,
+        minStock: 1,
+        location: 'Despensa',
+      },
+    )
+
+    expectNavigationMilkStock(2)
+
+    expectNavigationAddedProduct(
+      NAVIGATION_COFFEE,
+      '3 paquetes',
+      '1 paquete',
+      'Despensa',
+    )
+
+    await navigateThroughHomeModules(
+      user,
+    )
+
+    expectNavigationMilkStock(2)
+
+    expectNavigationAddedProduct(
+      NAVIGATION_COFFEE,
+      '3 paquetes',
+      '1 paquete',
+      'Despensa',
+    )
+
+    expect(
+      getNavigationInventoryCount(),
+    ).toBe(8)
+
+    const milkHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_MILK,
+      )
+
+    const coffeeHistory =
+      await readNavigationHistory(
+        user,
+        NAVIGATION_COFFEE,
+      )
+
+    expectNavigationHistoryCount(
+      milkHistory,
+      2,
+    )
+
+    expectNavigationHistoryCount(
+      coffeeHistory,
+      1,
+    )
+
+    expectNavigationHistoryMovement(
+      milkHistory,
+      {
+        reason: 'Movimiento manual',
+        quantity: '+1 L',
+        stockAfter: '2 L',
+      },
+    )
+
+    expectNavigationHistoryMovement(
+      coffeeHistory,
+      {
+        reason: 'Stock inicial',
+        quantity: '+3 paq.',
+        stockAfter: '3 paq.',
+      },
+    )
+  }, 30000)
+})
