@@ -1,6 +1,4 @@
 ﻿
-// @vitest-environment jsdom
-
 
 // @vitest-environment jsdom
 
@@ -11,11 +9,17 @@ import {
 } from 'vitest'
 
 import {
+  act,
   fireEvent,
   render,
+  renderHook,
   screen,
   within,
 } from '@testing-library/react'
+
+import type {
+  ReactNode,
+} from 'react'
 
 import userEvent from '@testing-library/user-event'
 
@@ -25,6 +29,7 @@ import {
 } from '../../../app/providers/HomeDataProvider'
 
 import type {
+  HomeDataAction,
   HomeDataState,
 } from '../../../app/providers/HomeDataProvider'
 
@@ -35,6 +40,7 @@ import {
 import {
   InventoryPage,
 } from '../pages/InventoryPage'
+
 
 
 /* =========================================
@@ -1833,5 +1839,482 @@ describe('InventoryPage reset confirmation integrity', () => {
     expect(
       secondRestoredState.homeId,
     ).toBe(initialState.homeId)
+  })
+})
+
+
+/* =========================================
+   BLOCK E.3
+   SHARED STATE INTEGRATION HELPERS
+   ========================================= */
+
+function renderSharedResetPage(
+  initialState = createHomeDataFixture(),
+) {
+  const user = userEvent.setup()
+
+  function Wrapper({
+    children,
+  }: {
+    children: ReactNode
+  }) {
+    return (
+      <HomeDataProvider initialState={initialState}>
+        <InventoryPage />
+
+        <InventoryHomeDataObserver />
+
+        {children}
+      </HomeDataProvider>
+    )
+  }
+
+  const home = renderHook(
+    () => useHomeData(),
+    {
+      wrapper: Wrapper,
+    },
+  )
+
+  return {
+    user,
+    home,
+    initialState,
+  }
+}
+
+type SharedResetPage = ReturnType<
+  typeof renderSharedResetPage
+>
+
+function executeSharedResetAction(
+  page: SharedResetPage,
+  action: HomeDataAction,
+) {
+  act(() => {
+    const result =
+      page.home.result.current.executeAction(
+        action,
+      )
+
+    expect(
+      result.status,
+    ).toBe('success')
+  })
+}
+
+
+/* =========================================
+   BLOCK E.3.2
+   MULTI-MODULE RESET SCENARIO
+   ========================================= */
+
+const SHARED_RESET_METADATA = {
+  timestamp: '2026-12-17T10:00:00.000Z',
+  userId: 'reset-integration-user',
+}
+
+async function prepareModifiedSharedHome(
+  page: SharedResetPage,
+): Promise<HomeDataState> {
+  /* MODIFY STOCK THROUGH THE INVENTORY UI */
+
+  await increaseResetTestMilkStock(
+    page.user,
+    3,
+  )
+
+  /* ADD AN INVENTORY PRODUCT */
+
+  executeSharedResetAction(page, {
+    type: 'inventory/add',
+
+    payload: {
+      values: {
+        productId: 'product-8',
+        stock: 3,
+        minStock: 1,
+        location: 'pantry',
+      },
+
+      homeProductId:
+        'reset-integration-coffee',
+
+      movementId:
+        'reset-integration-coffee-initial',
+
+      metadata:
+        SHARED_RESET_METADATA,
+    },
+  })
+
+  /* MODIFY INVENTORY CONFIGURATION */
+
+  executeSharedResetAction(page, {
+    type: 'inventory/edit',
+
+    payload: {
+      homeProductId: 'inventory-1',
+
+      changes: {
+        minStock: 5,
+        location: 'pantry',
+      },
+
+      metadata:
+        SHARED_RESET_METADATA,
+    },
+  })
+
+  /* APPLY AN EXISTING PURCHASE */
+
+  executeSharedResetAction(page, {
+    type: 'purchase/apply',
+
+    payload: {
+      shoppingItemId: 'demo-4',
+
+      applicationId:
+        'reset-integration-rice-application',
+
+      movementId:
+        'reset-integration-rice-movement',
+
+      metadata:
+        SHARED_RESET_METADATA,
+    },
+  })
+
+  /* ADD A CUSTOM SHOPPING ITEM */
+
+  executeSharedResetAction(page, {
+    type: 'shopping/add',
+
+    payload: {
+      itemId:
+        'reset-integration-shopping-item',
+
+      item: {
+        name: 'Servilletas',
+        quantity: 2,
+        unit: 'paquetes',
+        category: 'Otros',
+        icon: 'package',
+      },
+    },
+  })
+
+  /* MARK ANOTHER ITEM AS PURCHASED */
+
+  executeSharedResetAction(page, {
+    type: 'shopping/toggle',
+
+    payload: {
+      itemId: 'demo-2',
+      purchased: true,
+    },
+  })
+
+  return getInventoryHomeDataState()
+}
+
+
+function expectModifiedSharedHome(
+  state: HomeDataState,
+  initialState: HomeDataState,
+) {
+  expect(
+    state.homeId,
+  ).toBe(initialState.homeId)
+
+  expect(
+    state.demoVersion,
+  ).toBe(initialState.demoVersion)
+
+  /* INVENTORY */
+
+  expect(
+    state.homeProducts,
+  ).toHaveLength(
+    initialState.homeProducts.length + 1,
+  )
+
+  expect(
+    state.homeProducts.find(
+      (item) =>
+        item.id === 'inventory-1',
+    ),
+  ).toMatchObject({
+    stock: 4,
+    minStock: 5,
+    location: 'pantry',
+  })
+
+  expect(
+    state.homeProducts.find(
+      (item) =>
+        item.id === 'reset-integration-coffee',
+    ),
+  ).toMatchObject({
+    productId: 'product-8',
+    stock: 3,
+    minStock: 1,
+    location: 'pantry',
+  })
+
+  expect(
+    state.homeProducts.find(
+      (item) =>
+        item.id === 'inventory-5',
+    ),
+  ).toMatchObject({
+    stock: 2,
+  })
+
+  /* STOCK HISTORY */
+
+  expect(
+    state.stockMovements,
+  ).toHaveLength(
+    initialState.stockMovements.length + 5,
+  )
+
+  expect(
+    state.stockMovements.find(
+      (movement) =>
+        movement.id ===
+        'reset-integration-rice-movement',
+    ),
+  ).toMatchObject({
+    homeProductId: 'inventory-5',
+    delta: 2,
+    stockAfter: 2,
+    reason: 'purchase',
+    userId: SHARED_RESET_METADATA.userId,
+  })
+
+  /* SHOPPING LIST */
+
+  expect(
+    state.shoppingItems,
+  ).toHaveLength(
+    initialState.shoppingItems.length + 1,
+  )
+
+  expect(
+    state.shoppingItems.find(
+      (item) =>
+        item.id ===
+        'reset-integration-shopping-item',
+    ),
+  ).toMatchObject({
+    name: 'Servilletas',
+    quantity: 2,
+    purchased: false,
+  })
+
+  expect(
+    state.shoppingItems.find(
+      (item) =>
+        item.id === 'demo-2',
+    ),
+  ).toMatchObject({
+    purchased: true,
+  })
+
+  /* PURCHASE APPLICATIONS */
+
+  expect(
+    state.purchaseApplications,
+  ).toHaveLength(
+    initialState.purchaseApplications.length + 1,
+  )
+
+  expect(
+    state.purchaseApplications.find(
+      (application) =>
+        application.id ===
+        'reset-integration-rice-application',
+    ),
+  ).toMatchObject({
+    shoppingItemId: 'demo-4',
+    homeProductId: 'inventory-5',
+    productId: 'product-5',
+    quantity: 2,
+
+    stockMovementId:
+      'reset-integration-rice-movement',
+  })
+
+  /* UNMODIFIED COLLECTIONS */
+
+  expect(
+    state.catalog,
+  ).toEqual(initialState.catalog)
+
+  expect(
+    state.categories,
+  ).toEqual(initialState.categories)
+}
+
+
+
+/* =========================================
+   BLOCK E.3.3
+   COMPLETE SHARED STATE RESTORATION
+   ========================================= */
+
+describe('InventoryPage complete shared state restoration', () => {
+  it('should restore all household collections after multiple module operations and explicit reset confirmation', async () => {
+    const page =
+      renderSharedResetPage()
+
+    const modifiedState =
+      await prepareModifiedSharedHome(
+        page,
+      )
+
+    expectModifiedSharedHome(
+      modifiedState,
+      page.initialState,
+    )
+
+    expect(
+      screen.getByRole('article', {
+        name: 'Café molido',
+      }),
+    ).toBeInTheDocument()
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    await confirmResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    const restoredState =
+      getInventoryHomeDataState()
+
+    /* COMPLETE SNAPSHOT */
+
+    expect(
+      restoredState,
+    ).toEqual({
+      ...page.initialState,
+
+      demoVersion:
+        page.initialState.demoVersion + 1,
+    })
+
+    /* SHARED CONSUMER */
+
+    expect(
+      page.home.result.current.state,
+    ).toEqual(restoredState)
+
+    /* INVENTORY INTERFACE */
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+
+    expect(
+      screen.queryByRole('article', {
+        name: 'Café molido',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(1)
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).toBeInTheDocument()
+  })
+})
+
+
+/* =========================================
+   BLOCK E.3.4
+   COMPLETE SHARED STATE PRESERVATION
+   ========================================= */
+
+describe('InventoryPage complete shared state preservation', () => {
+  it('should preserve all module changes when cancelling a global demonstration reset', async () => {
+    const page =
+      renderSharedResetPage()
+
+    const modifiedState =
+      await prepareModifiedSharedHome(
+        page,
+      )
+
+    expectModifiedSharedHome(
+      modifiedState,
+      page.initialState,
+    )
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    await cancelResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    const preservedState =
+      getInventoryHomeDataState()
+
+    /* COMPLETE SNAPSHOT */
+
+    expect(
+      preservedState,
+    ).toEqual(modifiedState)
+
+    /* SHARED CONSUMER */
+
+    expect(
+      page.home.result.current.state,
+    ).toEqual(modifiedState)
+
+    /* DOMAIN INTEGRITY */
+
+    expectModifiedSharedHome(
+      preservedState,
+      page.initialState,
+    )
+
+    /* INVENTORY INTERFACE */
+
+    expectVisibleProducts([
+      ...INITIAL_PRODUCT_NAMES,
+      'Café molido',
+    ])
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(4)
+
+    expect(
+      screen.getByRole('article', {
+        name: 'Café molido',
+      }),
+    ).toBeInTheDocument()
   })
 })
