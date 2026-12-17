@@ -8,10 +8,18 @@ import {
 } from 'vitest'
 
 import {
+  act,
   render,
+  renderHook,
   screen,
   within,
 } from '@testing-library/react'
+
+import type { ReactNode } from 'react'
+
+import type {
+  StockAdjustment,
+} from '../types/inventory.types'
 
 import userEvent from '@testing-library/user-event'
 
@@ -6653,3 +6661,705 @@ describe('InventoryPage history empty state integrity', () => {
     ).toHaveLength(0)
   })
 })
+
+
+/* ========================================
+   BLOCK D.5.2
+   EXTERNAL INVENTORY MUTATIONS
+   ======================================== */
+
+function renderReactiveStockPage(
+  initialState: HomeDataState =
+    createHomeDataFixture(),
+) {
+  const user = userEvent.setup()
+
+  function Wrapper({
+    children,
+  }: {
+    children: ReactNode
+  }) {
+    return (
+      <HomeDataProvider
+        initialState={initialState}
+      >
+        <InventoryPage />
+
+        <HomeDataObserver />
+
+        {children}
+      </HomeDataProvider>
+    )
+  }
+
+  const home = renderHook(
+    () => useHomeData(),
+    {
+      wrapper: Wrapper,
+    },
+  )
+
+  return {
+    user,
+    home,
+    initialState,
+  }
+}
+
+/* ========================================
+   EXTERNAL STOCK ADJUSTMENT
+   ======================================== */
+
+function executeExternalStockAdjustment(
+  page: ReturnType<
+    typeof renderReactiveStockPage
+  >,
+
+  delta: number,
+
+  movementId: string,
+
+  reason: StockAdjustment['reason'] =
+    'manual',
+) {
+  const product = getInventoryProduct(
+    MILK_PRODUCT_ID,
+  )
+
+  act(() => {
+    const result =
+      page.home.result.current.executeAction({
+        type: 'inventory/adjust-stock',
+
+        payload: {
+          adjustment: {
+            homeProductId: product.id,
+            delta,
+            reason,
+          },
+
+          movementId,
+
+          metadata: {
+            timestamp:
+              '2026-12-17T10:00:00.000Z',
+
+            userId: 'external-test-user',
+          },
+        },
+      })
+
+    expect(result.status).toBe('success')
+  })
+}
+
+/* ========================================
+   EXTERNAL MINIMUM STOCK CHANGE
+   ======================================== */
+
+function executeExternalMinimumStockChange(
+  page: ReturnType<
+    typeof renderReactiveStockPage
+  >,
+
+  minStock: number,
+) {
+  const product = getInventoryProduct(
+    MILK_PRODUCT_ID,
+  )
+
+  act(() => {
+    const result =
+      page.home.result.current.executeAction({
+        type: 'inventory/edit',
+
+        payload: {
+          homeProductId: product.id,
+
+          changes: {
+            minStock,
+            location: product.location,
+          },
+
+          metadata: {
+            timestamp:
+              '2026-12-17T11:00:00.000Z',
+
+            userId: 'external-test-user',
+          },
+        },
+      })
+
+    expect(result.status).toBe('success')
+  })
+}
+
+
+
+/* ========================================
+   REACTIVE STOCK MOVEMENT FORM
+   ======================================== */
+
+describe(
+  'InventoryPage reactive stock movement form',
+  () => {
+    /* ====================================
+       01. EXTERNAL STOCK INCREASE
+       ==================================== */
+
+    it('should recalculate the movement preview after an external stock increase', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await changeMovementQuantity(
+        page.user,
+        '2',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'purchase',
+      )
+
+      expect(
+        getMovementPreviewValue('Actual'),
+      ).toHaveTextContent('5 L')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('7 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      executeExternalStockAdjustment(
+        page,
+        3,
+        'reactive-external-increase',
+        'purchase',
+      )
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('2')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('purchase')
+
+      expect(
+        getMovementPreviewValue('Actual'),
+      ).toHaveTextContent('8 L')
+
+      expect(
+        getMovementPreviewValue('Movimiento'),
+      ).toHaveTextContent('+2 L')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('10 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(8)
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(1)
+    })
+
+    /* ====================================
+       02. EXTERNAL STOCK REDUCTION
+       ==================================== */
+
+    it('should invalidate a pending withdrawal after an external stock reduction', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '3',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('2 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      executeExternalStockAdjustment(
+        page,
+        -3,
+        'reactive-external-reduction',
+        'consumption',
+      )
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('3')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('consumption')
+
+      expect(
+        getMovementDirectionButton('out'),
+      ).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeDisabled()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(2)
+
+      const beforeAttempt =
+        getHomeDataState()
+
+      await page.user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        getHomeDataState(),
+      ).toEqual(beforeAttempt)
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(1)
+    })
+
+    /* ====================================
+       03. RECOVERY OF VALIDITY
+       ==================================== */
+
+    it('should restore movement validity when external stock becomes sufficient again', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '4',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      executeExternalStockAdjustment(
+        page,
+        -3,
+        'reactive-validity-reduction',
+        'consumption',
+      )
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeDisabled()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('4')
+
+      executeExternalStockAdjustment(
+        page,
+        4,
+        'reactive-validity-recovery',
+        'purchase',
+      )
+
+      expect(
+        getMovementDialog(),
+      ).toBeVisible()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('4')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('consumption')
+
+      expect(
+        getMovementPreviewValue('Actual'),
+      ).toHaveTextContent('6 L')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('2 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(2)
+    })
+
+    /* ====================================
+       04. REACTIVE QUICK QUANTITIES
+       ==================================== */
+
+    it('should update available quick quantities after external stock changes', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      expect(
+        getQuickQuantityButton(5),
+      ).toBeEnabled()
+
+      expect(
+        getQuickQuantityButton(10),
+      ).toBeDisabled()
+
+      executeExternalStockAdjustment(
+        page,
+        -3,
+        'reactive-quick-quantity-reduction',
+        'consumption',
+      )
+
+      expect(
+        getQuickQuantityButton(1),
+      ).toBeEnabled()
+
+      expect(
+        getQuickQuantityButton(2),
+      ).toBeEnabled()
+
+      expect(
+        getQuickQuantityButton(5),
+      ).toBeDisabled()
+
+      expect(
+        getQuickQuantityButton(10),
+      ).toBeDisabled()
+
+      await page.user.click(
+        getQuickQuantityButton('Máx.'),
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('2')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('0 L')
+
+      executeExternalStockAdjustment(
+        page,
+        8,
+        'reactive-quick-quantity-increase',
+        'purchase',
+      )
+
+      expect(
+        getQuickQuantityButton(5),
+      ).toBeEnabled()
+
+      expect(
+        getQuickQuantityButton(10),
+      ).toBeEnabled()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('2')
+
+      await page.user.click(
+        getQuickQuantityButton('Máx.'),
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('10')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('0 L')
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(10)
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(2)
+    })
+
+    /* ====================================
+       05. EXTERNAL MINIMUM STOCK CHANGE
+       ==================================== */
+
+    it('should update the preview status after an external minimum stock change', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '1',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('4 L')
+
+      expect(
+        within(
+          getMovementPreview(),
+        ).getByText('Stock suficiente'),
+      ).toBeVisible()
+
+      executeExternalMinimumStockChange(
+        page,
+        6,
+      )
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('4 L')
+
+      expect(
+        within(
+          getMovementPreview(),
+        ).getByText('Quedará bajo mínimos'),
+      ).toBeVisible()
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('1')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('consumption')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      executeExternalMinimumStockChange(
+        page,
+        2,
+      )
+
+      expect(
+        within(
+          getMovementPreview(),
+        ).getByText('Stock suficiente'),
+      ).toBeVisible()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(5)
+
+      expect(
+        getInventoryProduct().minStock,
+      ).toBe(2)
+
+      expect(
+        getNewMovements(page.initialState),
+      ).toHaveLength(0)
+    })
+
+    /* ====================================
+       06. SUBMIT AGAINST CURRENT STOCK
+       ==================================== */
+
+    it('should confirm a pending movement against the latest shared stock without losing form values', async () => {
+      const page = renderReactiveStockPage(
+        createStockFixture(5),
+      )
+
+      await openMovementDialog(page.user)
+
+      await selectMovementDirection(
+        page.user,
+        'out',
+      )
+
+      await changeMovementQuantity(
+        page.user,
+        '3',
+      )
+
+      await selectMovementReason(
+        page.user,
+        'consumption',
+      )
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('2 L')
+
+      executeExternalStockAdjustment(
+        page,
+        4,
+        'reactive-before-confirmation',
+        'purchase',
+      )
+
+      expect(
+        getMovementQuantityInput(),
+      ).toHaveValue('3')
+
+      expect(
+        getMovementReasonSelect(),
+      ).toHaveValue('consumption')
+
+      expect(
+        getMovementPreviewValue('Actual'),
+      ).toHaveTextContent('9 L')
+
+      expect(
+        getMovementPreviewValue('Resultado'),
+      ).toHaveTextContent('6 L')
+
+      expect(
+        getMovementSubmitButton(),
+      ).toBeEnabled()
+
+      await page.user.click(
+        getMovementSubmitButton(),
+      )
+
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Registrar movimiento',
+        }),
+      ).not.toBeInTheDocument()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(6)
+
+      const newMovements =
+        getNewMovements(page.initialState)
+
+      expect(newMovements).toHaveLength(2)
+
+      const externalMovement =
+        newMovements.find(
+          (movement) =>
+            movement.id ===
+            'reactive-before-confirmation',
+        )
+
+      expect(
+        externalMovement,
+      ).toMatchObject({
+        homeProductId:
+          getInventoryProduct().id,
+
+        delta: 4,
+
+        stockAfter: 9,
+
+        reason: 'purchase',
+
+        userId: 'external-test-user',
+      })
+
+      const confirmedMovement =
+        newMovements.find(
+          (movement) =>
+            movement.id !==
+            'reactive-before-confirmation',
+        )
+
+      expect(
+        confirmedMovement,
+      ).toMatchObject({
+        homeProductId:
+          getInventoryProduct().id,
+
+        delta: -3,
+
+        stockAfter: 6,
+
+        reason: 'consumption',
+
+        userId: null,
+      })
+
+      expect(
+        confirmedMovement?.id,
+      ).not.toBe(externalMovement?.id)
+
+      expect(
+        getInventoryProduct().updatedAt,
+      ).toBe(
+        confirmedMovement?.createdAt,
+      )
+    })
+  },
+)
