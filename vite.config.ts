@@ -30,6 +30,7 @@ export default defineConfig({
       include: [
         'src/app/providers/HomeDataProvider/homeData.reducer.ts',
         'src/app/providers/HomeDataProvider/reducers/**/*.ts',
+        'src/features/shopping/utils/shopping.selectors.ts',
       ],
 
       exclude: [
