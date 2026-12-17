@@ -6053,3 +6053,603 @@ describe('InventoryPage history synchronization summary', () => {
   })
 })
 
+
+/* =========================================
+   BLOCK D.3.4
+   STOCK HISTORY EMPTY STATES AND INTEGRITY
+   ========================================= */
+
+/* =========================================
+   EMPTY HISTORY HELPERS
+   ========================================= */
+
+function getHistoryEmptyClearButtons() {
+  return within(
+    getHistoryDialog(),
+  ).getAllByRole('button', {
+    name: 'Limpiar filtros',
+  })
+}
+
+async function applyUnmatchedHistoryFilters(
+  user: TestUser,
+) {
+  await selectHistoryDirection(
+    user,
+    'out',
+  )
+
+  await selectHistoryReason(
+    user,
+    'purchase',
+  )
+}
+
+/* =========================================
+   EMPTY STOCK HISTORY
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history empty state', () => {
+  it('should display the empty history when a product has no registered movements', async () => {
+    const { user } = renderStockPage(
+      createStockFixture(0),
+    )
+
+    expect(
+      getProductMovements(),
+    ).toHaveLength(0)
+
+    await openHistoryDialog(user)
+
+    const region = getHistoryRegion()
+
+    expect(
+      within(region).getByRole('heading', {
+        name: 'Todavía no hay movimientos',
+        level: 4,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(region).getByText(
+        'Las entradas, salidas y ajustes de este producto aparecerán aquí.',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(region).queryByRole('list', {
+        name: 'Historial cronológico de existencias',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^0 de 0$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^0\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(/^0\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(/^0\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^0$/)
+  })
+
+  it('should hide history filters when there are no registered movements', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(0),
+    )
+
+    await openHistoryDialog(user)
+
+    const dialog = getHistoryDialog()
+
+    expect(
+      within(dialog).queryByRole('group', {
+        name: 'Dirección del movimiento',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(dialog).queryByRole('combobox', {
+        name: 'Motivo del movimiento',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(dialog).queryByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(dialog).getByText(
+        'Historial de solo lectura',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryCloseButton(),
+    ).toBeEnabled()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should replace the empty history with the first registered movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(0),
+    )
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^0 de 0$/)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    await increaseStock(user)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.delta).toBe(1)
+    expect(movement.stockAfter).toBe(1)
+    expect(movement.reason).toBe('manual')
+
+    await openHistoryDialog(user)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).queryByRole('heading', {
+        name: 'Todavía no hay movimientos',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryDirectionGroup(),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 1$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^1\s*L$/)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^\+\s*1\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^1\s*L$/)
+  })
+})
+
+/* =========================================
+   HISTORY FILTERS WITHOUT MATCHES
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage history unmatched filters', () => {
+  it('should display the no matches state when direction and reason filters are incompatible', async () => {
+    const { user } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await applyUnmatchedHistoryFilters(
+      user,
+    )
+
+    const region = getHistoryRegion()
+
+    expect(
+      within(region).getByRole('heading', {
+        name: 'No hay coincidencias',
+        level: 4,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      within(region).getByText(
+        'Prueba con otros filtros para consultar el historial.',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(region).queryByRole('heading', {
+        name: 'Todavía no hay movimientos',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(region).queryByRole('list', {
+        name: 'Historial cronológico de existencias',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^0 de 6$/)
+
+    expect(
+      getHistoryDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('purchase')
+
+    expect(
+      getHistoryEmptyClearButtons(),
+    ).toHaveLength(2)
+  })
+
+  it('should preserve complete history metrics when filters return no matches', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await applyUnmatchedHistoryFilters(
+      user,
+    )
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^0 de 6$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^4\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(
+      /^\+\s*9\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(
+      /^−\s*5\s*L$/,
+    )
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^6$/)
+
+    expect(
+      getProductMovements(),
+    ).toHaveLength(6)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+  })
+})
+
+/* =========================================
+   EMPTY FILTER RECOVERY
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage history empty filter recovery', () => {
+  it('should restore all movements using the clear action in the filter controls', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await applyUnmatchedHistoryFilters(
+      user,
+    )
+
+    const clearButtons =
+      getHistoryEmptyClearButtons()
+
+    expect(clearButtons).toHaveLength(2)
+
+    // The filter controls precede
+    // the empty state in StockHistory.
+
+    await user.click(clearButtons[0]!)
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).queryByRole('heading', {
+        name: 'No hay coincidencias',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryDialog(),
+      ).queryByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should restore all movements using the clear action in the empty state', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await applyUnmatchedHistoryFilters(
+      user,
+    )
+
+    const clearButtons =
+      getHistoryEmptyClearButtons()
+
+    expect(clearButtons).toHaveLength(2)
+
+    // The second clear action belongs
+    // to the empty state card.
+
+    await user.click(clearButtons[1]!)
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).queryByRole('heading', {
+        name: 'No hay coincidencias',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryDialog(),
+      ).queryByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+  })
+})
+
+/* =========================================
+   EMPTY HISTORY INTEGRITY
+   1 TEST
+   ========================================= */
+
+describe('InventoryPage history empty state integrity', () => {
+  it('should reset local history filters on reopening without modifying shared data', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await openHistoryDialog(user)
+
+    await applyUnmatchedHistoryFilters(
+      user,
+    )
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^0 de 6$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    // Close the history without
+    // manually clearing the filters.
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    // Reopen the same product.
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^6 de 6$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^4\s*L$/)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    // Consult a different product.
+
+    await openHistoryDialog(
+      user,
+      EGGS_PRODUCT_NAME,
+    )
+
+    expect(
+      getHistoryRegion(
+        EGGS_PRODUCT_NAME,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 1$/)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+  })
+})
