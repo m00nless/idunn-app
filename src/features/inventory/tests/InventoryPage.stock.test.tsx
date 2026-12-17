@@ -5211,3 +5211,845 @@ describe('InventoryPage history filter integrity', () => {
     ).toBe(4)
   })
 })
+
+/* =========================================
+   BLOCK D.3.3
+   STOCK HISTORY SYNCHRONIZATION
+   ========================================= */
+
+/* =========================================
+   HISTORY SYNCHRONIZATION HELPERS
+   ========================================= */
+
+function getHistoryRowByTimestamp(
+  timestamp: string,
+) {
+  const matchingRows = getHistoryRows().filter(
+    (row) =>
+      row
+        .querySelector('time')
+        ?.getAttribute('datetime') === timestamp,
+  )
+
+  if (matchingRows.length !== 1) {
+    throw new Error(
+      `Expected one history row for timestamp ${timestamp}, found ${matchingRows.length}`,
+    )
+  }
+
+  return matchingRows[0]!
+}
+
+function getHistoryCurrentStock() {
+  const label = within(
+    getHistoryRegion(),
+  ).getByText('Existencias actuales', {
+    exact: true,
+  })
+
+  const value = label.nextElementSibling
+
+  if (!value) {
+    throw new Error(
+      'Current history stock not found',
+    )
+  }
+
+  return value
+}
+
+/* =========================================
+   QUICK ADJUSTMENT SYNCHRONIZATION
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history quick adjustment synchronization', () => {
+  it('should display a new incoming manual movement after increasing stock', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await increaseStock(user)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.delta).toBe(1)
+    expect(movement.stockAfter).toBe(2)
+    expect(movement.reason).toBe('manual')
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^2 de 2$/)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^\+\s*1\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^2\s*L$/)
+  })
+
+  it('should display a new outgoing manual movement after decreasing stock', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await decreaseStock(user)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.delta).toBe(-1)
+    expect(movement.stockAfter).toBe(4)
+    expect(movement.reason).toBe('manual')
+
+    await openHistoryDialog(user)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^−\s*1\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^4\s*L$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^4\s*L$/)
+  })
+
+  it('should display the complete history after consecutive quick adjustments', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await increaseStock(user)
+    await increaseStock(user)
+    await decreaseStock(user)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(3)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(2)
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(4)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^4 de 4$/)
+
+    expect(
+      within(
+        getHistoryList(),
+      ).getAllByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).toHaveLength(3)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(/^\+\s*3\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(/^−\s*1\s*L$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^2\s*L$/)
+  })
+})
+
+/* =========================================
+   FORM MOVEMENT SYNCHRONIZATION
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage history form synchronization', () => {
+  it('should display a confirmed purchase movement in the history', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.reason).toBe('purchase')
+    expect(movement.delta).toBe(5)
+    expect(movement.stockAfter).toBe(6)
+
+    await openHistoryDialog(user)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Compra',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^\+\s*5\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^6\s*L$/)
+  })
+
+  it('should display a confirmed consumption movement in the history', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.reason).toBe('consumption')
+    expect(movement.delta).toBe(-2)
+    expect(movement.stockAfter).toBe(3)
+
+    await openHistoryDialog(user)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Consumo',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^−\s*2\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^3\s*L$/)
+  })
+
+  it('should display a confirmed positive adjustment in the history', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    await selectMovementReason(
+      user,
+      'adjustment',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.reason).toBe('adjustment')
+    expect(movement.delta).toBe(3)
+    expect(movement.stockAfter).toBe(4)
+
+    await openHistoryDialog(user)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Ajuste de existencias',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^\+\s*3\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^4\s*L$/)
+  })
+
+  it('should display a confirmed negative adjustment in the history', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '3',
+    )
+
+    await selectMovementReason(
+      user,
+      'adjustment',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    expect(movement.reason).toBe('adjustment')
+    expect(movement.delta).toBe(-3)
+    expect(movement.stockAfter).toBe(2)
+
+    await openHistoryDialog(user)
+
+    const row = getHistoryRowByTimestamp(
+      movement.createdAt,
+    )
+
+    expect(
+      within(row).getByText(
+        'Ajuste de existencias',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(row).getByText(
+        /^−\s*3\s*L$/,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        row,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^2\s*L$/)
+  })
+})
+
+/* =========================================
+   HISTORY ORDER AND TRACEABILITY
+   3 TESTS
+   ========================================= */
+
+describe('InventoryPage history synchronization traceability', () => {
+  it('should display movements in descending chronological order', async () => {
+    const state =
+      createHistoryFilterFixture()
+
+    // Reverse the source collection to ensure
+    // the UI does not rely on insertion order.
+
+    const initialState: HomeDataState = {
+      ...state,
+      stockMovements: [
+        ...state.stockMovements,
+      ].reverse(),
+    }
+
+    const { user } = renderStockPage(
+      initialState,
+    )
+
+    await openHistoryDialog(user)
+
+    const timestamps = getHistoryRows().map(
+      (row) =>
+        row
+          .querySelector('time')
+          ?.getAttribute('datetime'),
+    )
+
+    expect(timestamps).toEqual([
+      '2026-12-06T10:00:00.000Z',
+      '2026-12-05T10:00:00.000Z',
+      '2026-12-04T10:00:00.000Z',
+      '2026-12-03T10:00:00.000Z',
+      '2026-12-02T10:00:00.000Z',
+      '2026-12-01T10:00:00.000Z',
+    ])
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  it('should display a newly registered movement before previous historical movements', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    await increaseStock(user)
+
+    const movements =
+      getNewMovements(initialState)
+
+    expect(movements).toHaveLength(1)
+
+    const movement = movements[0]!
+
+    await openHistoryDialog(user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(7)
+
+    expect(
+      rows[0]!.querySelector('time'),
+    ).toHaveAttribute(
+      'datetime',
+      movement.createdAt,
+    )
+
+    expect(
+      within(rows[0]!).getByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        rows[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^5\s*L$/)
+
+    expect(
+      rows[6]!.querySelector('time'),
+    ).toHaveAttribute(
+      'datetime',
+      '2026-12-01T10:00:00.000Z',
+    )
+  })
+
+  it('should preserve previous movement details after registering a new movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage(
+      createHistoryFilterFixture(),
+    )
+
+    const previousMovements =
+      getProductMovements()
+
+    expect(
+      previousMovements,
+    ).toHaveLength(6)
+
+    await increaseStock(user)
+
+    const currentMovements =
+      getProductMovements()
+
+    expect(
+      currentMovements,
+    ).toHaveLength(7)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(1)
+
+    await openHistoryDialog(user)
+
+    for (
+      const movement of previousMovements
+    ) {
+      expect(
+        currentMovements.find(
+          (item) =>
+            item.id === movement.id,
+        ),
+      ).toEqual(movement)
+
+      const row = getHistoryRowByTimestamp(
+        movement.createdAt,
+      )
+
+      expect(
+        getHistoryDefinition(
+          row,
+          'Stock resultante',
+        ),
+      ).toHaveTextContent(
+        new RegExp(
+          `^${movement.stockAfter}\\s*L$`,
+        ),
+      )
+
+      expect(
+        row.querySelector('time'),
+      ).toHaveAttribute(
+        'datetime',
+        movement.createdAt,
+      )
+
+      expect(
+        within(row).getByText(
+          'Usuario no registrado',
+          { exact: true },
+        ),
+      ).toBeInTheDocument()
+    }
+  })
+})
+
+/* =========================================
+   HISTORY SUMMARY AND REOPENING
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage history synchronization summary', () => {
+  it('should update all history metrics after combined inventory operations', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    // Initial stock: 1 L.
+    // Purchase: +5 L.
+
+    await openMovementDialog(user)
+
+    await changeMovementQuantity(
+      user,
+      '5',
+    )
+
+    await selectMovementReason(
+      user,
+      'purchase',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    // Consumption: -2 L.
+
+    await openMovementDialog(user)
+
+    await selectMovementDirection(
+      user,
+      'out',
+    )
+
+    await changeMovementQuantity(
+      user,
+      '2',
+    )
+
+    await selectMovementReason(
+      user,
+      'consumption',
+    )
+
+    await user.click(
+      getMovementSubmitButton(),
+    )
+
+    // Quick adjustment: +1 L.
+
+    await increaseStock(user)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(3)
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(5)
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^5\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(/^\+\s*7\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(/^−\s*2\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^4$/)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^4 de 4$/)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(4)
+
+    await selectHistoryReason(
+      user,
+      'purchase',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 4$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(/^\+\s*7\s*L$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^5\s*L$/)
+  })
+
+  it('should refresh the history after closing it and registering another movement', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^1\s*L$/)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    await increaseStock(user)
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^2\s*L$/)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    await decreaseStock(user)
+
+    const committedState =
+      getHomeDataState()
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(3)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^3 de 3$/)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent(/^1\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent(/^\+\s*2\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent(/^−\s*1\s*L$/)
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent(/^3$/)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(2)
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(committedState)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(committedState)
+  })
+})
+
