@@ -2,7 +2,12 @@
 
 // @vitest-environment jsdom
 
+
+// @vitest-environment jsdom
+
 import {
+  afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -10,6 +15,7 @@ import {
 
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -34,14 +40,21 @@ import type {
 } from '../../../app/providers/HomeDataProvider'
 
 import {
+  ThemeProvider,
+  useTheme,
+} from '../../../app/providers/ThemeProvider'
+
+import type {
+  Theme,
+} from '../../../app/providers/ThemeProvider'
+
+import {
   createHomeDataFixture,
 } from '../../../app/providers/HomeDataProvider/tests/homeData.fixture'
 
 import {
   InventoryPage,
 } from '../pages/InventoryPage'
-
-
 
 /* =========================================
    INVENTORY PAGE
@@ -2316,5 +2329,668 @@ describe('InventoryPage complete shared state preservation', () => {
         name: 'Café molido',
       }),
     ).toBeInTheDocument()
+  })
+})
+
+
+/* =========================================
+   BLOCK E.4.2
+   PRESENTATION SYNCHRONIZATION HELPERS
+   ========================================= */
+
+type ResetPresentationView =
+  'grid' | 'list'
+
+type ResetPresentationSort =
+  | 'priority'
+  | 'name'
+  | 'name-desc'
+  | 'stock'
+  | 'stock-desc'
+  | 'updated'
+
+function getResetPresentationRegion() {
+  return screen.getByRole('region', {
+    name: 'Mis productos',
+  })
+}
+
+function getResetPresentationViewButton(
+  mode: ResetPresentationView,
+) {
+  return within(
+    getResetPresentationRegion(),
+  ).getByRole('button', {
+    name:
+      mode === 'grid'
+        ? 'Vista cuadrícula'
+        : 'Vista lista',
+  })
+}
+
+function getResetPresentationSortSelect() {
+  return within(
+    getResetPresentationRegion(),
+  ).getByRole('combobox', {
+    name: 'Ordenar por',
+  })
+}
+
+function getResetPresentationProductList() {
+  return within(
+    getResetPresentationRegion(),
+  ).getByRole('list', {
+    name: 'Productos de la despensa',
+  })
+}
+
+async function changeResetPresentation(
+  user: ReturnType<typeof userEvent.setup>,
+  view: ResetPresentationView = 'list',
+  sort: ResetPresentationSort = 'name-desc',
+) {
+  await user.click(
+    getResetPresentationViewButton(view),
+  )
+
+  await user.selectOptions(
+    getResetPresentationSortSelect(),
+    sort,
+  )
+}
+
+function expectResetPresentation(
+  view: ResetPresentationView,
+  sort: ResetPresentationSort,
+) {
+  expect(
+    getResetPresentationViewButton('grid'),
+  ).toHaveAttribute(
+    'aria-pressed',
+    String(view === 'grid'),
+  )
+
+  expect(
+    getResetPresentationViewButton('list'),
+  ).toHaveAttribute(
+    'aria-pressed',
+    String(view === 'list'),
+  )
+
+  expect(
+    getResetPresentationSortSelect(),
+  ).toHaveValue(sort)
+
+  expect(
+    getResetPresentationProductList(),
+  ).toHaveClass(
+    `inventory-list__products--${view}`,
+  )
+}
+
+
+function getResetPresentationProductOrder(): string[] {
+  const articles = within(
+    getResetPresentationProductList(),
+  ).getAllByRole('article')
+
+  return articles.map((article) => {
+    const productName =
+      INITIAL_PRODUCT_NAMES.find((name) =>
+        within(
+          getResetPresentationProductList(),
+        ).queryByRole('article', {
+          name,
+        }) === article,
+      )
+
+    if (!productName) {
+      throw new Error(
+        'Unable to identify inventory product',
+      )
+    }
+
+    return productName
+  })
+}
+
+
+
+/* =========================================
+   BLOCK E.4.2
+   PRESENTATION SYNCHRONIZATION
+   ========================================= */
+
+describe('InventoryPage reset presentation synchronization', () => {
+  it('should restore grid view after confirming a demonstration reset', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetPresentationViewButton('list'),
+    )
+
+    expectResetPresentation(
+      'list',
+      'priority',
+    )
+
+    await openResetConfirmation(user)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expectResetPresentation(
+      'grid',
+      'priority',
+    )
+
+    expect(
+      getInventoryHomeDataState().demoVersion,
+    ).toBe(
+      initialState.demoVersion + 1,
+    )
+  })
+
+  it('should restore priority sorting and the initial product order after reset confirmation', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    const initialOrder =
+      getResetPresentationProductOrder()
+
+    expect(
+      initialOrder,
+    ).toHaveLength(
+      INITIAL_PRODUCT_NAMES.length,
+    )
+
+    await user.selectOptions(
+      getResetPresentationSortSelect(),
+      'name-desc',
+    )
+
+    expectResetPresentation(
+      'grid',
+      'name-desc',
+    )
+
+    expect(
+      getResetPresentationProductOrder(),
+    ).not.toEqual(initialOrder)
+
+    await openResetConfirmation(user)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expectResetPresentation(
+      'grid',
+      'priority',
+    )
+
+    expect(
+      getResetPresentationProductOrder(),
+    ).toEqual(initialOrder)
+  })
+
+  it('should preserve the selected view and sorting when cancelling a reset', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await changeResetPresentation(
+      user,
+      'list',
+      'name-desc',
+    )
+
+    expectResetPresentation(
+      'list',
+      'name-desc',
+    )
+
+    const selectedOrder =
+      getResetPresentationProductOrder()
+
+    const previousState =
+      getInventoryHomeDataState()
+
+    await openResetConfirmation(user)
+
+    await cancelResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expectResetPresentation(
+      'list',
+      'name-desc',
+    )
+
+    expect(
+      getResetPresentationProductOrder(),
+    ).toEqual(selectedOrder)
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(previousState)
+  })
+
+  it('should restore view and sorting when the shared home is reset externally', async () => {
+    const page =
+      renderSharedResetPage()
+
+    const initialOrder =
+      getResetPresentationProductOrder()
+
+    await changeResetPresentation(
+      page.user,
+      'list',
+      'stock-desc',
+    )
+
+    expectResetPresentation(
+      'list',
+      'stock-desc',
+    )
+
+    act(() => {
+      const result =
+        page.home.result.current.resetDemo()
+
+      expect(
+        result.status,
+      ).toBe('success')
+    })
+
+    expectResetPresentation(
+      'grid',
+      'priority',
+    )
+
+    expect(
+      getResetPresentationProductOrder(),
+    ).toEqual(initialOrder)
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual({
+      ...page.initialState,
+
+      demoVersion:
+        page.initialState.demoVersion + 1,
+    })
+  })
+
+  it('should preserve view and sorting during ordinary inventory stock mutations', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await changeResetPresentation(
+      user,
+      'list',
+      'name-desc',
+    )
+
+    expectResetPresentation(
+      'list',
+      'name-desc',
+    )
+
+    const selectedOrder =
+      getResetPresentationProductOrder()
+
+    await increaseResetTestMilkStock(
+      user,
+      2,
+    )
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(3)
+
+    expectResetPresentation(
+      'list',
+      'name-desc',
+    )
+
+    expect(
+      getResetPresentationProductOrder(),
+    ).toEqual(selectedOrder)
+
+    const currentState =
+      getInventoryHomeDataState()
+
+    expect(
+      currentState.demoVersion,
+    ).toBe(initialState.demoVersion)
+
+    expect(
+      currentState.stockMovements,
+    ).toHaveLength(
+      initialState.stockMovements.length + 2,
+    )
+  })
+})
+
+
+/* =========================================
+   BLOCK E.4.3
+   THEME PRESERVATION HELPERS
+   ========================================= */
+
+const RESET_THEME_STORAGE_KEY =
+  'idunn-theme'
+
+function renderThemedResetPage(
+  savedTheme: Theme,
+) {
+  window.localStorage.setItem(
+    RESET_THEME_STORAGE_KEY,
+    savedTheme,
+  )
+
+  const user = userEvent.setup()
+
+  const initialState =
+    createHomeDataFixture()
+
+  function Wrapper({
+    children,
+  }: {
+    children: ReactNode
+  }) {
+    return (
+      <ThemeProvider>
+        <HomeDataProvider initialState={initialState}>
+          <InventoryPage />
+
+          <InventoryHomeDataObserver />
+
+          {children}
+        </HomeDataProvider>
+      </ThemeProvider>
+    )
+  }
+
+  const theme = renderHook(
+    () => useTheme(),
+    {
+      wrapper: Wrapper,
+    },
+  )
+
+  return {
+    user,
+    theme,
+    initialState,
+  }
+}
+
+type ThemedResetPage = ReturnType<
+  typeof renderThemedResetPage
+>
+
+function expectResetTheme(
+  page: ThemedResetPage,
+  expectedTheme: Theme,
+) {
+  expect(
+    page.theme.result.current.theme,
+  ).toBe(expectedTheme)
+
+  expect(
+    document.documentElement,
+  ).toHaveAttribute(
+    'data-theme',
+    expectedTheme,
+  )
+
+  expect(
+    window.localStorage.getItem(
+      RESET_THEME_STORAGE_KEY,
+    ),
+  ).toBe(expectedTheme)
+}
+
+
+/* =========================================
+   BLOCK E.4.3
+   THEME PREFERENCE PRESERVATION
+   ========================================= */
+
+describe('InventoryPage reset theme preservation', () => {
+  let previousStoredTheme: string | null
+
+  let previousDocumentTheme: string | null
+
+  beforeEach(() => {
+    previousStoredTheme =
+      window.localStorage.getItem(
+        RESET_THEME_STORAGE_KEY,
+      )
+
+    previousDocumentTheme =
+      document.documentElement.getAttribute(
+        'data-theme',
+      )
+  })
+
+  afterEach(() => {
+    cleanup()
+
+    if (previousStoredTheme === null) {
+      window.localStorage.removeItem(
+        RESET_THEME_STORAGE_KEY,
+      )
+    } else {
+      window.localStorage.setItem(
+        RESET_THEME_STORAGE_KEY,
+        previousStoredTheme,
+      )
+    }
+
+    if (previousDocumentTheme === null) {
+      document.documentElement.removeAttribute(
+        'data-theme',
+      )
+    } else {
+      document.documentElement.setAttribute(
+        'data-theme',
+        previousDocumentTheme,
+      )
+    }
+  })
+
+  it('should preserve Forest Dark after a confirmed demonstration reset', async () => {
+    const page =
+      renderThemedResetPage('dark')
+
+    expectResetTheme(
+      page,
+      'dark',
+    )
+
+    await increaseResetTestMilkStock(
+      page.user,
+      2,
+    )
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(3)
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    await confirmResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    expectResetTheme(
+      page,
+      'dark',
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual({
+      ...page.initialState,
+
+      demoVersion:
+        page.initialState.demoVersion + 1,
+    })
+  })
+
+  it('should preserve Natural Light after a confirmed demonstration reset', async () => {
+    const page =
+      renderThemedResetPage('light')
+
+    expectResetTheme(
+      page,
+      'light',
+    )
+
+    await changeResetPresentation(
+      page.user,
+      'list',
+      'name-desc',
+    )
+
+    await increaseResetTestMilkStock(
+      page.user,
+    )
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    await confirmResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    expectResetTheme(
+      page,
+      'light',
+    )
+
+    expectResetPresentation(
+      'grid',
+      'priority',
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual({
+      ...page.initialState,
+
+      demoVersion:
+        page.initialState.demoVersion + 1,
+    })
+  })
+
+  it('should preserve an updated persisted theme across cancellation and confirmation', async () => {
+    const page =
+      renderThemedResetPage('dark')
+
+    expectResetTheme(
+      page,
+      'dark',
+    )
+
+    act(() => {
+      page.theme.result.current.toggleTheme()
+    })
+
+    expectResetTheme(
+      page,
+      'light',
+    )
+
+    await increaseResetTestMilkStock(
+      page.user,
+      2,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    await cancelResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    expectResetTheme(
+      page,
+      'light',
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    await openResetConfirmation(
+      page.user,
+    )
+
+    await confirmResetConfirmation(
+      page.user,
+    )
+
+    expectResetDialogClosed()
+
+    expectResetTheme(
+      page,
+      'light',
+    )
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual({
+      ...page.initialState,
+
+      demoVersion:
+        page.initialState.demoVersion + 1,
+    })
+
+    // Verify that the persisted preference
+    // can be recovered by a new provider.
+
+    page.theme.unmount()
+
+    const remountedTheme = renderHook(
+      () => useTheme(),
+      {
+        wrapper: ThemeProvider,
+      },
+    )
+
+    expect(
+      remountedTheme.result.current.theme,
+    ).toBe('light')
+
+    expect(
+      window.localStorage.getItem(
+        RESET_THEME_STORAGE_KEY,
+      ),
+    ).toBe('light')
+
+    expect(
+      document.documentElement,
+    ).toHaveAttribute(
+      'data-theme',
+      'light',
+    )
   })
 })
