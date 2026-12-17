@@ -1,0 +1,1383 @@
+﻿
+// @vitest-environment jsdom
+
+import {
+  describe,
+  expect,
+  it,
+} from 'vitest'
+
+import {
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
+
+import userEvent from '@testing-library/user-event'
+
+import {
+  HomeDataProvider,
+} from '../../../app/providers/HomeDataProvider'
+
+import {
+  createHomeDataFixture,
+} from '../../../app/providers/HomeDataProvider/tests/homeData.fixture'
+
+import {
+  InventoryPage,
+} from '../pages/InventoryPage'
+
+/* =========================================
+   INVENTORY PAGE
+   INTEGRATION TESTS
+   IDUNN — FOREST PREMIUM
+   ========================================= */
+
+/* =========================================
+   TEST CONSTANTS
+   ========================================= */
+
+const INITIAL_PRODUCT_NAMES = [
+  'Leche entera',
+  'Leche semidesnatada',
+  'Huevos',
+  'Arroz',
+  'Manzanas',
+  'Tomates',
+  'Yogur natural',
+] as const
+
+const CATALOG_ONLY_PRODUCT_NAMES = [
+  'Leche de avena',
+  'Pan integral',
+  'Café molido',
+  'Zanahorias',
+  'Pasta integral',
+] as const
+
+const FRIDGE_PRODUCT_NAMES = [
+  'Leche entera',
+  'Leche semidesnatada',
+  'Huevos',
+  'Tomates',
+  'Yogur natural',
+] as const
+
+const PANTRY_PRODUCT_NAMES = [
+  'Arroz',
+  'Manzanas',
+] as const
+
+const DAIRY_PRODUCT_NAMES = [
+  'Leche entera',
+  'Leche semidesnatada',
+  'Yogur natural',
+] as const
+
+const MILK_PRODUCT_NAMES = [
+  'Leche entera',
+  'Leche semidesnatada',
+] as const
+
+const LOW_STOCK_PRODUCT_NAMES = [
+  'Leche entera',
+  'Huevos',
+  'Arroz',
+  'Tomates',
+  'Yogur natural',
+] as const
+
+const EMPTY_STOCK_PRODUCT_NAMES = [
+  'Arroz',
+  'Yogur natural',
+] as const
+
+const SUFFICIENT_STOCK_PRODUCT_NAMES = [
+  'Leche semidesnatada',
+  'Manzanas',
+] as const
+
+/* =========================================
+   RENDER HELPER
+   ========================================= */
+
+function renderInventoryPage() {
+  const user = userEvent.setup()
+
+  const initialState =
+    createHomeDataFixture()
+
+  const result = render(
+    <HomeDataProvider initialState={initialState}>
+      <InventoryPage />
+    </HomeDataProvider>,
+  )
+
+  return {
+    ...result,
+    user,
+    initialState,
+  }
+}
+
+/* =========================================
+   PAGE ACTION HELPERS
+   ========================================= */
+
+function getAddProductButton() {
+  return screen.getByRole('button', {
+    name: 'Añadir producto',
+  })
+}
+
+function getResetDemoButton() {
+  return screen.getByRole('button', {
+    name: 'Restablecer demostración',
+  })
+}
+
+/* =========================================
+   DIALOG HELPERS
+   ========================================= */
+
+function getAddProductDialog() {
+  return screen.getByRole('dialog', {
+    name: 'Añadir a mi despensa',
+  })
+}
+
+function getResetDemoDialog() {
+  return screen.getByRole('dialog', {
+    name: 'Restablecer demostración',
+  })
+}
+
+function getDialogCancelButton(
+  dialog: HTMLElement,
+) {
+  return within(dialog).getByRole('button', {
+    name: 'Cancelar',
+  })
+}
+
+function getResetConfirmButton() {
+  return within(
+    getResetDemoDialog(),
+  ).getByRole('button', {
+    name: 'Restablecer',
+  })
+}
+
+/* =========================================
+   FILTER HELPERS
+   ========================================= */
+
+function getInventorySearch() {
+  return screen.getByRole('searchbox', {
+    name: 'Buscar productos de la despensa',
+  })
+}
+
+function getInventoryCategoryFilter() {
+  return screen.getByRole('combobox', {
+    name: 'Categoría',
+  })
+}
+
+function getInventoryLocationGroup() {
+  return screen.getByRole('group', {
+    name: 'Filtrar por ubicación',
+  })
+}
+
+function getInventoryStockGroup() {
+  return screen.getByRole('group', {
+    name: 'Filtrar por estado de existencias',
+  })
+}
+
+function getLocationButton(
+  name: RegExp,
+) {
+  return within(
+    getInventoryLocationGroup(),
+  ).getByRole('button', {
+    name,
+  })
+}
+
+function getStockFilterButton(
+  name: RegExp,
+) {
+  return within(
+    getInventoryStockGroup(),
+  ).getByRole('button', {
+    name,
+  })
+}
+
+function getClearSearchButton() {
+  return screen.getByRole('button', {
+    name: 'Borrar búsqueda',
+  })
+}
+
+function getClearFiltersButton() {
+  return screen.getByRole('button', {
+    name: /^Limpiar todos los filtros/,
+  })
+}
+
+function getRemoveCategoryButton() {
+  return screen.getByRole('button', {
+    name: 'Quitar filtro de categoría',
+  })
+}
+
+async function selectCategory(
+  user: ReturnType<typeof userEvent.setup>,
+  categoryName: string,
+) {
+  const select =
+    getInventoryCategoryFilter()
+
+  const option = within(select).getByRole(
+    'option',
+    {
+      name: categoryName,
+    },
+  )
+
+  await user.selectOptions(
+    select,
+    option,
+  )
+}
+
+/* =========================================
+   INVENTORY LIST HELPERS
+   ========================================= */
+
+function getInventoryProductsRegion() {
+  return screen.getByRole('region', {
+    name: 'Mis productos',
+  })
+}
+
+function getInventoryProductRows() {
+  const list = screen.queryByRole('list', {
+    name: 'Productos de la despensa',
+  })
+
+  return list
+    ? within(list).getAllByRole('listitem')
+    : []
+}
+
+function expectVisibleProducts(
+  expectedNames: readonly string[],
+) {
+  const rows =
+    getInventoryProductRows()
+
+  expect(rows).toHaveLength(
+    expectedNames.length,
+  )
+
+  for (const name of expectedNames) {
+    expect(
+      rows.some(
+        (row) =>
+          within(row).queryByText(name, {
+            exact: true,
+          }) !== null,
+      ),
+    ).toBe(true)
+  }
+}
+
+function expectProductOrder(
+  expectedNames: readonly string[],
+) {
+  const rows =
+    getInventoryProductRows()
+
+  expect(rows).toHaveLength(
+    expectedNames.length,
+  )
+
+  rows.forEach((row, index) => {
+    expect(
+      within(row).getByText(
+        expectedNames[index]!,
+        {
+          exact: true,
+        },
+      ),
+    ).toBeInTheDocument()
+  })
+}
+
+/* =========================================
+   PRESENTATION HELPERS
+   ========================================= */
+
+function getGridViewButton() {
+  return screen.getByRole('button', {
+    name: 'Vista cuadrícula',
+  })
+}
+
+function getListViewButton() {
+  return screen.getByRole('button', {
+    name: 'Vista lista',
+  })
+}
+
+function getInventorySortControl() {
+  return screen.getByRole('combobox', {
+    name: 'Ordenar por',
+  })
+}
+
+/* =========================================
+   BLOCK A
+   INITIAL RENDERING
+   ========================================= */
+
+describe('InventoryPage initial rendering', () => {
+  it('should render the inventory page heading', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('should render the page eyebrow', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.getByText(
+        'Cuida lo que tienes',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should render the page description', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.getByText(
+        'Todo en su lugar, todo en equilibrio.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should render the add product action', () => {
+    renderInventoryPage()
+
+    expect(
+      getAddProductButton(),
+    ).toBeEnabled()
+  })
+
+  it('should render the demonstration footer', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.getByText(
+        'Inventario del hogar · Modo demostración',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should render the reset demonstration action', () => {
+    renderInventoryPage()
+
+    expect(
+      getResetDemoButton(),
+    ).toBeEnabled()
+  })
+
+  it('should not render an open dialog initially', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should not render an initial error', () => {
+    renderInventoryPage()
+
+    expect(
+      screen.queryByRole('alert'),
+    ).not.toBeInTheDocument()
+  })
+})
+
+/* =========================================
+   BLOCK A
+   INITIAL INVENTORY PRODUCTS
+   ========================================= */
+
+describe('InventoryPage initial products', () => {
+  it.each(INITIAL_PRODUCT_NAMES)(
+    'should render %s',
+    (productName) => {
+      renderInventoryPage()
+
+      expect(
+        screen.getAllByText(productName, {
+          exact: true,
+        }).length,
+      ).toBeGreaterThan(0)
+    },
+  )
+
+  it.each(CATALOG_ONLY_PRODUCT_NAMES)(
+    'should not render catalog-only product %s',
+    (productName) => {
+      renderInventoryPage()
+
+      expect(
+        screen.queryByText(productName, {
+          exact: true,
+        }),
+      ).not.toBeInTheDocument()
+    },
+  )
+})
+
+/* =========================================
+   BLOCK A
+   ADD PRODUCT DIALOG
+   ========================================= */
+
+describe('InventoryPage add product dialog', () => {
+  it('should open the add product dialog', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getAddProductButton(),
+    )
+
+    expect(
+      getAddProductDialog(),
+    ).toBeInTheDocument()
+  })
+
+  it('should render the add product dialog description', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getAddProductButton(),
+    )
+
+    expect(
+      within(
+        getAddProductDialog(),
+      ).getByText(
+        'Organiza lo que tienes en casa.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should disable demonstration reset while adding a product', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getAddProductButton(),
+    )
+
+    expect(
+      getResetDemoButton(),
+    ).toBeDisabled()
+  })
+
+  it('should close the add product dialog on cancellation', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getAddProductButton(),
+    )
+
+    await user.click(
+      getDialogCancelButton(
+        getAddProductDialog(),
+      ),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should enable demonstration reset after cancellation', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getAddProductButton(),
+    )
+
+    await user.click(
+      getDialogCancelButton(
+        getAddProductDialog(),
+      ),
+    )
+
+    expect(
+      getResetDemoButton(),
+    ).toBeEnabled()
+  })
+})
+
+/* =========================================
+   BLOCK A
+   RESET DEMONSTRATION DIALOG
+   ========================================= */
+
+describe('InventoryPage reset demonstration dialog', () => {
+  it('should open the reset confirmation dialog', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    expect(
+      getResetDemoDialog(),
+    ).toBeInTheDocument()
+  })
+
+  it('should close the reset dialog on cancellation', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    await user.click(
+      getDialogCancelButton(
+        getResetDemoDialog(),
+      ),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should close the reset dialog after confirmation', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    await user.click(
+      getResetConfirmButton(),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should preserve the inventory page after reset', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    await user.click(
+      getResetConfirmButton(),
+    )
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      getAddProductButton(),
+    ).toBeEnabled()
+
+    expect(
+      getResetDemoButton(),
+    ).toBeEnabled()
+  })
+
+  it('should allow reopening the reset dialog', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    await user.click(
+      getDialogCancelButton(
+        getResetDemoDialog(),
+      ),
+    )
+
+    await user.click(
+      getResetDemoButton(),
+    )
+
+    expect(
+      getResetDemoDialog(),
+    ).toBeInTheDocument()
+  })
+})
+
+/* =========================================
+   BLOCK B
+   SEARCH INTEGRATION
+   ========================================= */
+
+describe('InventoryPage search', () => {
+  it('should render an empty search initially', () => {
+    renderInventoryPage()
+
+    expect(
+      getInventorySearch(),
+    ).toHaveValue('')
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should find a product by its complete name', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Leche entera',
+    )
+
+    expectVisibleProducts([
+      'Leche entera',
+    ])
+  })
+
+  it('should find multiple products by partial name', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    expectVisibleProducts(
+      MILK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should ignore uppercase and lowercase differences', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'LECHE',
+    )
+
+    expectVisibleProducts(
+      MILK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should support searching by category name', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Lácteos',
+    )
+
+    expectVisibleProducts(
+      DAIRY_PRODUCT_NAMES,
+    )
+  })
+
+  it('should ignore accents when searching', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'lacteos',
+    )
+
+    expectVisibleProducts(
+      DAIRY_PRODUCT_NAMES,
+    )
+  })
+
+  it('should display an empty state without matches', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'producto inexistente',
+    )
+
+    expectVisibleProducts([])
+
+    expect(
+      within(
+        getInventoryProductsRegion(),
+      ).getByRole('heading', {
+        name: 'No encontramos productos',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('should restore all products when search is cleared', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    await user.clear(
+      getInventorySearch(),
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should clear search using its dedicated action', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Arroz',
+    )
+
+    await user.click(
+      getClearSearchButton(),
+    )
+
+    expect(
+      getInventorySearch(),
+    ).toHaveValue('')
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should update the visible product count', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    expect(
+      within(
+        getInventoryProductsRegion(),
+      ).getByRole('status'),
+    ).toHaveTextContent(
+      '2 de 7 productos',
+    )
+  })
+})
+
+/* =========================================
+   BLOCK B
+   LOCATION FILTER INTEGRATION
+   ========================================= */
+
+describe('InventoryPage location filters', () => {
+  it('should select all locations initially', () => {
+    renderInventoryPage()
+
+    expect(
+      getLocationButton(/^Todos/i),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('should filter products stored in the fridge', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    const button =
+      getLocationButton(/^Nevera/i)
+
+    await user.click(button)
+
+    expect(button).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expectVisibleProducts(
+      FRIDGE_PRODUCT_NAMES,
+    )
+  })
+
+  it('should filter products stored in the pantry', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Despensa/i),
+    )
+
+    expectVisibleProducts(
+      PANTRY_PRODUCT_NAMES,
+    )
+  })
+
+  it.each([
+    /^Congelador/i,
+    /^Otros/i,
+    /^Sin ubicación/i,
+  ])(
+    'should display an empty location for %s',
+    async (locationName) => {
+      const { user } =
+        renderInventoryPage()
+
+      await user.click(
+        getLocationButton(locationName),
+      )
+
+      expectVisibleProducts([])
+
+      expect(
+        within(
+          getInventoryProductsRegion(),
+        ).getByRole('heading', {
+          name: 'Este espacio está vacío',
+        }),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it('should restore all products when selecting all locations', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Despensa/i),
+    )
+
+    await user.click(
+      getLocationButton(/^Todos/i),
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should restore products from an empty location', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Congelador/i),
+    )
+
+    await user.click(
+      within(
+        getInventoryProductsRegion(),
+      ).getByRole('button', {
+        name: 'Ver todos los productos',
+      }),
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+})
+
+/* =========================================
+   BLOCK B
+   STOCK FILTER INTEGRATION
+   ========================================= */
+
+describe('InventoryPage stock filters', () => {
+  it('should have one selected stock filter initially', () => {
+    renderInventoryPage()
+
+    expect(
+      within(
+        getInventoryStockGroup(),
+      ).getAllByRole('button', {
+        pressed: true,
+      }),
+    ).toHaveLength(1)
+  })
+
+  it('should display products below their minimum stock', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getStockFilterButton(
+        /^Stock bajo/i,
+      ),
+    )
+
+    expectVisibleProducts(
+      LOW_STOCK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should display products without stock', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getStockFilterButton(/agotad/i),
+    )
+
+    expectVisibleProducts(
+      EMPTY_STOCK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should display products with sufficient stock', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getStockFilterButton(/suficiente/i),
+    )
+
+    expectVisibleProducts(
+      SUFFICIENT_STOCK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should restore all products after clearing the stock filter', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getStockFilterButton(/agotad/i),
+    )
+
+    await user.click(
+      getClearFiltersButton(),
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+})
+
+/* =========================================
+   BLOCK B
+   CATEGORY FILTER INTEGRATION
+   ========================================= */
+
+describe('InventoryPage category filters', () => {
+  it('should select all categories initially', () => {
+    renderInventoryPage()
+
+    expect(
+      getInventoryCategoryFilter(),
+    ).toHaveValue('all')
+  })
+
+  it('should filter dairy products', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    expectVisibleProducts(
+      DAIRY_PRODUCT_NAMES,
+    )
+  })
+
+  it('should filter fruit products', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await selectCategory(
+      user,
+      'Fruta',
+    )
+
+    expectVisibleProducts([
+      'Manzanas',
+    ])
+  })
+
+  it('should display the active category removal action', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    expect(
+      getRemoveCategoryButton(),
+    ).toBeInTheDocument()
+  })
+
+  it('should restore products when removing the category chip', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    await user.click(
+      getRemoveCategoryButton(),
+    )
+
+    expect(
+      getInventoryCategoryFilter(),
+    ).toHaveValue('all')
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+})
+
+/* =========================================
+   BLOCK B
+   COMBINED FILTER INTEGRATION
+   ========================================= */
+
+describe('InventoryPage combined filters', () => {
+  it('should combine search and location filters', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Nevera/i),
+    )
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    expectVisibleProducts(
+      MILK_PRODUCT_NAMES,
+    )
+  })
+
+  it('should combine location and stock filters', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Despensa/i),
+    )
+
+    await user.click(
+      getStockFilterButton(/agotad/i),
+    )
+
+    expectVisibleProducts([
+      'Arroz',
+    ])
+  })
+
+  it('should combine category and stock filters', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    await user.click(
+      getStockFilterButton(
+        /^Stock bajo/i,
+      ),
+    )
+
+    expectVisibleProducts([
+      'Leche entera',
+      'Yogur natural',
+    ])
+  })
+
+  it('should combine search, location, category and stock filters', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Nevera/i),
+    )
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    await user.click(
+      getStockFilterButton(
+        /^Stock bajo/i,
+      ),
+    )
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    expectVisibleProducts([
+      'Leche entera',
+    ])
+  })
+
+  it('should preserve the location when clearing only search', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Despensa/i),
+    )
+
+    await user.type(
+      getInventorySearch(),
+      'Arroz',
+    )
+
+    await user.click(
+      getClearSearchButton(),
+    )
+
+    expectVisibleProducts(
+      PANTRY_PRODUCT_NAMES,
+    )
+  })
+
+  it('should restore all products when clearing combined filters', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getLocationButton(/^Nevera/i),
+    )
+
+    await user.type(
+      getInventorySearch(),
+      'Leche',
+    )
+
+    await selectCategory(
+      user,
+      'Lácteos',
+    )
+
+    await user.click(
+      getClearFiltersButton(),
+    )
+
+    expect(
+      getInventorySearch(),
+    ).toHaveValue('')
+
+    expect(
+      getInventoryCategoryFilter(),
+    ).toHaveValue('all')
+
+    expect(
+      getLocationButton(/^Todos/i),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should recover from an empty search using the list action', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'sin coincidencias',
+    )
+
+    expectVisibleProducts([])
+
+    await user.click(
+      within(
+        getInventoryProductsRegion(),
+      ).getByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+})
+
+/* =========================================
+   BLOCK B
+   PRESENTATION AND SORTING
+   ========================================= */
+
+describe('InventoryPage presentation controls', () => {
+  it('should use grid view initially', () => {
+    renderInventoryPage()
+
+    expect(
+      getGridViewButton(),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('should switch to list view', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getListViewButton(),
+    )
+
+    expect(
+      getListViewButton(),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getGridViewButton(),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expectVisibleProducts(
+      INITIAL_PRODUCT_NAMES,
+    )
+  })
+
+  it('should switch back to grid view', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.click(
+      getListViewButton(),
+    )
+
+    await user.click(
+      getGridViewButton(),
+    )
+
+    expect(
+      getGridViewButton(),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('should sort products alphabetically', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.selectOptions(
+      getInventorySortControl(),
+      'name',
+    )
+
+    expectProductOrder([
+      'Arroz',
+      'Huevos',
+      'Leche entera',
+      'Leche semidesnatada',
+      'Manzanas',
+      'Tomates',
+      'Yogur natural',
+    ])
+  })
+
+  it('should sort products in reverse alphabetical order', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.selectOptions(
+      getInventorySortControl(),
+      'name-desc',
+    )
+
+    expectProductOrder([
+      'Yogur natural',
+      'Tomates',
+      'Manzanas',
+      'Leche semidesnatada',
+      'Leche entera',
+      'Huevos',
+      'Arroz',
+    ])
+  })
+
+  it('should disable sorting when there are no results', async () => {
+    const { user } =
+      renderInventoryPage()
+
+    await user.type(
+      getInventorySearch(),
+      'producto inexistente',
+    )
+
+    expect(
+      getInventorySortControl(),
+    ).toBeDisabled()
+  })
+})
