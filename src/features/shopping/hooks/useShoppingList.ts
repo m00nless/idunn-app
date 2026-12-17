@@ -36,6 +36,10 @@ import {
   selectAppliedShoppingItemIds,
 } from '../utils/shopping.selectors'
 
+import {
+  addShoppingItem,
+} from '../actions'
+
 /* ========================================
    HOOK RESULT
    ======================================== */
@@ -280,57 +284,30 @@ export function useShoppingList():
 
   /* ========================================
      ADD SHOPPING ITEM
+
+     Shared shopping operation.
+     Local interface management.
      ======================================== */
 
   function addItem(
     item: NewShoppingItem,
     mergeId?: string,
   ): AddShoppingItemResult {
-    const itemId =
-      crypto.randomUUID()
+    const result = addShoppingItem(
+      executeAction,
+      item,
+      mergeId,
+    )
 
-    const result =
-      executeAction({
-        type: 'shopping/add',
-
-        payload: {
-          item,
-          itemId,
-
-          ...(mergeId !== undefined
-            ? { mergeId }
-            : {}),
-        },
-      })
-
-    if (result.status === 'error') {
-      return {
-        status: 'error',
-        message: result.message,
-      }
+    if (
+      result.status === 'added' ||
+      result.status === 'merged'
+    ) {
+      clearFilters()
+      clearActionMessage()
     }
 
-    if (result.status === 'duplicate') {
-      return {
-        status: 'duplicate',
-        item: result.item,
-      }
-    }
-
-    clearFilters()
-    clearActionMessage()
-
-    const wasAdded =
-      result.state.shoppingItems.some(
-        (entry) =>
-          entry.id === itemId,
-      )
-
-    return {
-      status: wasAdded
-        ? 'added'
-        : 'merged',
-    }
+    return result
   }
 
   /* ========================================
