@@ -1,4 +1,3 @@
-
 import {
   AlertTriangle,
   CircleCheck,
@@ -12,20 +11,19 @@ import { StatCard } from '../../../shared/components/StatCard'
 import { ShoppingOverview } from '../components/ShoppingOverview'
 import { LowStockList } from '../components/LowStockList'
 
-import { dashboardMock } from '../mocks/dashboard.mock'
+import { useDashboard } from '../hooks'
 
-import {
-  getLowStockCount,
-} from '../utils/dashboard.utils'
+import './DashBoardPage.css'
 
-import "./DashBoardPage.css";
+/* ========================================
+   DASHBOARD PAGE
+   ======================================== */
 
 export function DashboardPage() {
-  const dashboard = dashboardMock
-
-  const lowStockCount = getLowStockCount(
-    dashboard.lowStockProducts,
-  )
+  const {
+    dashboard,
+    lowStockCount,
+  } = useDashboard()
 
   return (
     <section className="dashboard-page">
@@ -89,7 +87,7 @@ export function DashboardPage() {
         <StatCard
           title="Miembros"
           value={dashboard.homeMembers}
-          description="En tu hogar"
+          description="Datos de demostración"
           icon={<Users />}
         />
       </section>

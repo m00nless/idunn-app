@@ -1,42 +1,43 @@
-
 import type {
   DashboardProduct,
 } from '../types/dashboard.types'
+
+import {
+  isInventoryLowStock,
+  getInventoryStockPercentage,
+} from '../../inventory/utils/inventory.utils'
+
+/* ========================================
+   STOCK VALUES
+   ======================================== */
 
 type StockValues = Pick<
   DashboardProduct,
   'currentStock' | 'minimumStock'
 >
 
+/* ========================================
+   LOW STOCK
+   ======================================== */
+
 export function isLowStock(
   product: StockValues,
 ): boolean {
-  return (
-    product.currentStock <
-    product.minimumStock
-  )
+  return isInventoryLowStock({
+    stock: product.currentStock,
+    minStock: product.minimumStock,
+  })
 }
+
+/* ========================================
+   STOCK PERCENTAGE
+   ======================================== */
 
 export function getStockPercentage(
   product: StockValues,
 ): number {
-  if (product.minimumStock <= 0) {
-    return 100
-  }
-
-  return Math.min(
-    100,
-    Math.max(
-      0,
-      (product.currentStock /
-        product.minimumStock) *
-        100,
-    ),
-  )
-}
-
-export function getLowStockCount(
-  products: readonly StockValues[],
-): number {
-  return products.filter(isLowStock).length
+  return getInventoryStockPercentage({
+    stock: product.currentStock,
+    minStock: product.minimumStock,
+  })
 }

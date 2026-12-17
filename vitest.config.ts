@@ -45,6 +45,15 @@ export default defineConfig({
         'src/app/providers/HomeDataProvider/**/*.ts',
         'src/app/providers/HomeDataProvider/**/*.tsx',
         'src/features/inventory/utils/inventory.selectors.ts',
+        'src/features/dashboard/utils/dashboard.selectors.ts',
+        'src/features/dashboard/utils/dashboard.utils.ts',
+        'src/features/dashboard/hooks/useDashboard.ts',
+        'src/features/dashboard/pages/DashboardPage.tsx',
+        'src/features/dashboard/components/LowStockList/LowStockList.tsx',
+        'src/features/dashboard/components/ShoppingOverview/ShoppingOverview.tsx',
+        'src/features/shopping/utils/shopping.selectors.ts',
+        'src/features/shopping/hooks/useShoppingList.ts',
+        'src/features/shopping/pages/ShoppingPage.tsx',
       ],
 
       exclude: [

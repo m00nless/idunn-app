@@ -1,9 +1,16 @@
+import type {
+  ProductIcon,
+} from '../../../shared/types/product.types'
 
-export type DashboardProductIcon =
-  | 'milk'
-  | 'egg'
-  | 'wheat'
-  | 'package'
+/* ========================================
+   PRODUCT ICON
+   ======================================== */
+
+export type DashboardProductIcon = ProductIcon
+
+/* ========================================
+   DASHBOARD PRODUCT
+   ======================================== */
 
 export interface DashboardProduct {
   id: string
@@ -14,10 +21,18 @@ export interface DashboardProduct {
   icon?: DashboardProductIcon
 }
 
+/* ========================================
+   SHOPPING SUMMARY
+   ======================================== */
+
 export interface DashboardShoppingSummary {
   totalItems: number
   completedItems: number
 }
+
+/* ========================================
+   DASHBOARD DATA
+   ======================================== */
 
 export interface DashboardData {
   inventoryProducts: number

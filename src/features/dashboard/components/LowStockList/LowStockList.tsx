@@ -1,12 +1,14 @@
-
 import {
   AlertTriangle,
+  Apple,
   ArrowUpRight,
+  Carrot,
   CircleCheck,
   CircleX,
   Egg,
   Milk,
   Package,
+  Sandwich,
   Wheat,
 } from 'lucide-react'
 
@@ -42,7 +44,10 @@ export interface LowStockListProps {
 const productIcons = {
   milk: Milk,
   egg: Egg,
+  apple: Apple,
+  carrot: Carrot,
   wheat: Wheat,
+  bread: Sandwich,
   package: Package,
 } satisfies Record<
   DashboardProductIcon,
