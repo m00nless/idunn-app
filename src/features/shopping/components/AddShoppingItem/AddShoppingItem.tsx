@@ -73,6 +73,8 @@ export interface AddShoppingItemProps {
 
   items: readonly ShoppingItemData[]
 
+  restockItems: readonly ShoppingItemData[]
+
   onAdd: (
     item: NewShoppingItem,
     mergeId?: string,
@@ -80,7 +82,6 @@ export interface AddShoppingItemProps {
 
   className?: string
 }
-
 /* ========================================
    PRODUCT ICONS
    ======================================== */
@@ -302,6 +303,7 @@ function RestockInformation({
 export function AddShoppingItem({
   products,
   items,
+  restockItems,
   onAdd,
   className = '',
 }: AddShoppingItemProps) {
@@ -348,11 +350,11 @@ export function AddShoppingItem({
      ======================================== */
 
   const restockByProduct = new Map(
-    products.map((product) => [
-      product.id,
-      getProductRestock(product, items),
-    ] as const),
-  )
+  products.map((product) => [
+    product.id,
+    getProductRestock(product, restockItems),
+  ] as const),
+)
 
   /* ========================================
      SEARCH DATA
@@ -537,35 +539,35 @@ export function AddShoppingItem({
      SELECT LINKED PRODUCT
      ======================================== */
 
-  function selectProduct(
-    product: ShoppingCatalogProduct,
-  ) {
-    const restock = getProductRestock(
-      product,
-      items,
-    )
+ function selectProduct(
+  product: ShoppingCatalogProduct,
+) {
+  const restock = getProductRestock(
+    product,
+    restockItems,
+  )
 
-    setSelected({
-      kind: 'linked',
-      productId: product.id,
-    })
+  setSelected({
+    kind: 'linked',
+    productId: product.id,
+  })
 
-    setQuery(product.name)
+  setQuery(product.name)
 
-    setQuantity(
-      String(
-        getDefaultPurchaseQuantity(restock),
-      ),
-    )
+  setQuantity(
+    String(
+      getDefaultPurchaseQuantity(restock),
+    ),
+  )
 
-    setActiveIndex(-1)
-    setConfirmation(null)
-    setResultsOpen(false)
-    setError('')
-    setMessage('')
+  setActiveIndex(-1)
+  setConfirmation(null)
+  setResultsOpen(false)
+  setError('')
+  setMessage('')
 
-    searchRef.current?.focus()
-  }
+  searchRef.current?.focus()
+}
 
   /* ========================================
      SELECT FREE TEXT PRODUCT

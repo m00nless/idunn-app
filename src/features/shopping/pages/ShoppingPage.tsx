@@ -1,3 +1,4 @@
+import { useState } from 'react'
 
 import {
   RefreshCw,
@@ -7,6 +8,7 @@ import {
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
 import { Button } from '../../../shared/components/Button'
+import { ResetDemoDialog } from '../../../shared/components/ResetDemoDialog'
 
 import { ShoppingSummary } from '../components/ShoppingSummary'
 import { ShoppingFilters } from '../components/ShoppingFilters'
@@ -16,13 +18,12 @@ import { RestockSuggestions } from '../components/RestockSuggestions'
 
 import { useShoppingList } from '../hooks'
 
-import { shoppingMock } from '../mocks/shopping.mock'
-import { shoppingCatalogMock } from '../mocks/shoppingCatalog.mock'
-
 import './ShoppingPage.css'
 
 /* ========================================
    SHOPPING PAGE - FOREST PREMIUM V3
+
+   Shared home data integration.
    ======================================== */
 
 export function ShoppingPage() {
@@ -33,6 +34,7 @@ export function ShoppingPage() {
   const {
     items,
     products,
+    restockItems,
     visibleItems,
     counts,
     categories,
@@ -48,10 +50,60 @@ export function ShoppingPage() {
     editItem,
     removeItem,
     resetDemo,
-  } = useShoppingList({
-    initialItems: shoppingMock,
-    products: shoppingCatalogMock,
-  })
+  } = useShoppingList()
+
+  /* ========================================
+     RESET CONFIRMATION STATE
+     ======================================== */
+
+  const [
+    resetDialogOpen,
+    setResetDialogOpen,
+  ] = useState(false)
+
+  const [
+    resetDialogDemoVersion,
+    setResetDialogDemoVersion,
+  ] = useState(demoVersion)
+
+  /* ========================================
+     SYNCHRONIZE EXTERNAL RESET
+     ======================================== */
+
+  if (
+    resetDialogDemoVersion !== demoVersion
+  ) {
+    setResetDialogDemoVersion(
+      demoVersion,
+    )
+
+    setResetDialogOpen(false)
+  }
+
+  /* ========================================
+     RESET DIALOG ACTIONS
+     ======================================== */
+
+  function openResetDialog() {
+    setResetDialogOpen(true)
+  }
+
+  function closeResetDialog() {
+    setResetDialogOpen(false)
+  }
+
+  function handleConfirmReset() {
+    if (
+      !resetDialogOpen ||
+      resetDialogDemoVersion !== demoVersion
+    ) {
+      return
+    }
+
+    resetDemo()
+
+    setResetDialogOpen(false)
+  }
 
   /* ========================================
      PAGE CONTENT
@@ -89,10 +141,13 @@ export function ShoppingPage() {
 
           {/* SMART PRODUCT SEARCH */}
 
+          {/* SMART PRODUCT SEARCH */}
+
           <AddShoppingItem
             key={`add-${demoVersion}`}
             products={products}
             items={items}
+            restockItems={restockItems}
             onAdd={addItem}
           />
 
@@ -101,7 +156,7 @@ export function ShoppingPage() {
           <RestockSuggestions
             key={`restock-${demoVersion}`}
             products={products}
-            items={items}
+            items={restockItems}
             onAdd={addItem}
             maxItems={5}
           />
@@ -174,12 +229,22 @@ export function ShoppingPage() {
           type="button"
           variant="secondary"
           leftIcon={<RefreshCw size={17} />}
-          onClick={resetDemo}
+          onClick={openResetDialog}
         >
           Restablecer demostración
         </Button>
 
       </footer>
+
+      {/* SHARED RESET CONFIRMATION */}
+
+      {resetDialogOpen && (
+        <ResetDemoDialog
+          open={resetDialogOpen}
+          onConfirm={handleConfirmReset}
+          onClose={closeResetDialog}
+        />
+      )}
 
     </section>
   )
