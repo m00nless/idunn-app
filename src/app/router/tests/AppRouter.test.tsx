@@ -11,8 +11,10 @@ import {
 
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 
@@ -357,5 +359,718 @@ describe('AppRouter test infrastructure', () => {
         THEME_STORAGE_KEY,
       ),
     ).toBe('dark')
+  })
+})
+
+
+/* =========================================
+   ROUTE NAVIGATION HELPERS
+   ========================================= */
+
+type RouterTestUser =
+  ReturnType<typeof userEvent.setup>
+
+async function navigateFromSidebar(
+  user: RouterTestUser,
+  name: string,
+  expectedPath: string,
+) {
+  await user.click(
+    getSidebarLink(name),
+  )
+
+  await waitFor(() => {
+    expectCurrentPath(expectedPath)
+  })
+}
+
+async function navigateFromBottomNavigation(
+  user: RouterTestUser,
+  name: string,
+  expectedPath: string,
+) {
+  await user.click(
+    getBottomNavigationLink(name),
+  )
+
+  await waitFor(() => {
+    expectCurrentPath(expectedPath)
+  })
+}
+
+async function navigateBack(
+  expectedPath: string,
+) {
+  fireEvent.click(
+    screen.getByTestId('router-back'),
+  )
+
+  await waitFor(() => {
+    expectCurrentPath(expectedPath)
+  })
+}
+
+async function navigateForward(
+  expectedPath: string,
+) {
+  fireEvent.click(
+    screen.getByTestId('router-forward'),
+  )
+
+  await waitFor(() => {
+    expectCurrentPath(expectedPath)
+  })
+}
+
+function expectInventoryPage() {
+  expect(
+    screen.getByRole('heading', {
+      name: 'Mi despensa',
+    }),
+  ).toBeInTheDocument()
+}
+
+function expectHomeLayout() {
+  expect(
+    screen.getByRole('main'),
+  ).toBeInTheDocument()
+
+  expect(
+    getSidebarNavigation(),
+  ).toBeInTheDocument()
+
+  expect(
+    getBottomNavigation(),
+  ).toBeInTheDocument()
+}
+
+function expectNotFoundPage() {
+  expect(
+    screen.getByRole('heading', {
+      name: 'Página no encontrada',
+    }),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('navigation', {
+      name: 'Navegación lateral',
+    }),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('navigation', {
+      name: 'Navegación móvil',
+    }),
+  ).not.toBeInTheDocument()
+}
+
+function expectActiveNavigationLink(
+  navigation: HTMLElement,
+  activeName: string,
+) {
+  const links =
+    within(navigation).getAllByRole('link')
+
+  const activeLink =
+    within(navigation).getByRole('link', {
+      name: activeName,
+    })
+
+  expect(activeLink).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+
+  expect(activeLink).toHaveClass(
+    'is-active',
+  )
+
+  for (const link of links) {
+    if (link !== activeLink) {
+      expect(link).not.toHaveAttribute(
+        'aria-current',
+      )
+
+      expect(link).not.toHaveClass(
+        'is-active',
+      )
+    }
+  }
+
+  expect(
+    links.filter(
+      (link) =>
+        link.getAttribute('aria-current') ===
+        'page',
+    ),
+  ).toHaveLength(1)
+}
+
+
+/* =========================================
+   BLOCK 6.4.3.A
+   ROUTES AND REDIRECTIONS
+   ========================================= */
+
+describe('AppRouter routes and redirections', () => {
+  it('should redirect the root route to the demonstration home', async () => {
+    renderAppRouter({
+      initialEntries: ['/'],
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+  })
+
+  it('should resolve the demonstration home directly', () => {
+    renderAppRouter({
+      initialEntries: [HOME_PATH],
+    })
+
+    expectCurrentPath(HOME_PATH)
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Inicio',
+    )
+  })
+
+  it('should resolve the shopping route directly', () => {
+    renderAppRouter({
+      initialEntries: [SHOPPING_PATH],
+    })
+
+    expectCurrentPath(SHOPPING_PATH)
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Lista de la compra',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Compra',
+    )
+  })
+
+  it('should redirect an unknown home to the demonstration home', async () => {
+    renderAppRouter({
+      initialEntries: [
+        '/homes/unknown',
+      ],
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    expectHomeLayout()
+  })
+
+  it('should redirect an unknown home inventory route to the demonstration home', async () => {
+    renderAppRouter({
+      initialEntries: [
+        '/homes/unknown/inventory',
+      ],
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    expectHomeLayout()
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should redirect an unknown home shopping route to the demonstration home', async () => {
+    renderAppRouter({
+      initialEntries: [
+        '/homes/unknown/shopping',
+      ],
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+  })
+
+  it('should render the not found page for an unknown application route', () => {
+    const unknownPath =
+      '/unknown-page'
+
+    renderAppRouter({
+      initialEntries: [unknownPath],
+    })
+
+    expectCurrentPath(unknownPath)
+
+    expectNotFoundPage()
+  })
+
+  it('should render the not found page for an unknown home child route', () => {
+    const unknownPath =
+      `${HOME_PATH}/unknown-page`
+
+    renderAppRouter({
+      initialEntries: [unknownPath],
+    })
+
+    expectCurrentPath(unknownPath)
+
+    expectNotFoundPage()
+  })
+})
+
+
+/* =========================================
+   BLOCK 6.4.3.B
+   SIDEBAR AND BOTTOM NAVIGATION
+   ========================================= */
+
+describe('AppRouter sidebar and bottom navigation', () => {
+  it('should navigate from the dashboard to inventory using the sidebar', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromSidebar(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    expectInventoryPage()
+
+    expectHomeLayout()
+  })
+
+  it('should navigate from inventory to shopping using the sidebar', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectInventoryPage()
+
+    await navigateFromSidebar(
+      user,
+      'Lista de la compra',
+      SHOPPING_PATH,
+    )
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).not.toBeInTheDocument()
+
+    expectHomeLayout()
+  })
+
+  it('should navigate from shopping to the dashboard using the sidebar', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          SHOPPING_PATH,
+        ],
+      })
+
+    await navigateFromSidebar(
+      user,
+      'Inicio',
+      HOME_PATH,
+    )
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+  })
+
+  it('should navigate from the dashboard to inventory using bottom navigation', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromBottomNavigation(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    expectInventoryPage()
+
+    expectHomeLayout()
+  })
+
+  it('should navigate from inventory to shopping using bottom navigation', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await navigateFromBottomNavigation(
+      user,
+      'Compra',
+      SHOPPING_PATH,
+    )
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).not.toBeInTheDocument()
+
+    expectHomeLayout()
+  })
+
+  it('should navigate from shopping to the dashboard using bottom navigation', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          SHOPPING_PATH,
+        ],
+      })
+
+    await navigateFromBottomNavigation(
+      user,
+      'Inicio',
+      HOME_PATH,
+    )
+
+    expectHomeLayout()
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Inicio',
+    )
+  })
+})
+
+
+/* =========================================
+   BLOCK 6.4.3.C
+   ACTIVE NAVIGATION SYNCHRONIZATION
+   ========================================= */
+
+describe('AppRouter active navigation synchronization', () => {
+  it('should mark only the dashboard links as active on the home route', () => {
+    renderAppRouter()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Inicio',
+    )
+  })
+
+  it('should mark only the inventory links as active on the inventory route', () => {
+    renderAppRouter({
+      initialEntries: [
+        INVENTORY_PATH,
+      ],
+    })
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Despensa',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Despensa',
+    )
+  })
+
+  it('should mark only the shopping links as active on the shopping route', () => {
+    renderAppRouter({
+      initialEntries: [
+        SHOPPING_PATH,
+      ],
+    })
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Lista de la compra',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Compra',
+    )
+  })
+
+  it('should synchronize bottom navigation after a sidebar navigation', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromSidebar(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Despensa',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Despensa',
+    )
+  })
+
+  it('should synchronize sidebar navigation after a bottom navigation', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await navigateFromBottomNavigation(
+      user,
+      'Compra',
+      SHOPPING_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Lista de la compra',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Compra',
+    )
+  })
+
+  it('should maintain exactly one active link per menu during consecutive navigations', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromSidebar(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Despensa',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Despensa',
+    )
+
+    await navigateFromBottomNavigation(
+      user,
+      'Compra',
+      SHOPPING_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Lista de la compra',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Compra',
+    )
+
+    await navigateFromSidebar(
+      user,
+      'Inicio',
+      HOME_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Inicio',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Inicio',
+    )
+  })
+})
+
+
+/* =========================================
+   BLOCK 6.4.3.D
+   NAVIGATION HISTORY
+   ========================================= */
+
+describe('AppRouter navigation history', () => {
+  it('should navigate backwards to the previous route', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromSidebar(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    await navigateFromSidebar(
+      user,
+      'Lista de la compra',
+      SHOPPING_PATH,
+    )
+
+    await navigateBack(
+      INVENTORY_PATH,
+    )
+
+    expectInventoryPage()
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Despensa',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Despensa',
+    )
+  })
+
+  it('should navigate forwards after navigating backwards', async () => {
+    const { user } =
+      renderAppRouter()
+
+    await navigateFromSidebar(
+      user,
+      'Despensa',
+      INVENTORY_PATH,
+    )
+
+    await navigateFromBottomNavigation(
+      user,
+      'Compra',
+      SHOPPING_PATH,
+    )
+
+    await navigateBack(
+      INVENTORY_PATH,
+    )
+
+    expectInventoryPage()
+
+    await navigateForward(
+      SHOPPING_PATH,
+    )
+
+    expectActiveNavigationLink(
+      getSidebarNavigation(),
+      'Lista de la compra',
+    )
+
+    expectActiveNavigationLink(
+      getBottomNavigation(),
+      'Compra',
+    )
+  })
+
+  it('should replace the root route instead of adding a redirect history entry', async () => {
+    const previousPath =
+      '/previous-page'
+
+    renderAppRouter({
+      initialEntries: [
+        previousPath,
+        '/',
+      ],
+
+      initialIndex: 1,
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    await navigateBack(
+      previousPath,
+    )
+
+    expectNotFoundPage()
+
+    await navigateForward(
+      HOME_PATH,
+    )
+
+    expectHomeLayout()
+  })
+
+  it('should replace an invalid home route instead of adding a redirect history entry', async () => {
+    const previousPath =
+      '/previous-page'
+
+    renderAppRouter({
+      initialEntries: [
+        previousPath,
+        '/homes/unknown/inventory',
+      ],
+
+      initialIndex: 1,
+    })
+
+    await waitFor(() => {
+      expectCurrentPath(HOME_PATH)
+    })
+
+    await navigateBack(
+      previousPath,
+    )
+
+    expectNotFoundPage()
+
+    await navigateForward(
+      HOME_PATH,
+    )
+
+    expectHomeLayout()
   })
 })
