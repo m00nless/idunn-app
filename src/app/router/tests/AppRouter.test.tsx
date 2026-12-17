@@ -5047,3 +5047,676 @@ describe('AppRouter integrated inventory persistence and reset', () => {
     )
   }, 30000)
 })
+
+/* =========================================
+   BLOCK 6.4.5.A
+   LOCAL SEARCH AND FILTER LIFECYCLE
+   ========================================= */
+
+/* =========================================
+   LOCAL FILTER HELPERS
+   ========================================= */
+
+function getNavigationInventorySearch() {
+  return screen.getByRole('searchbox', {
+    name: 'Buscar productos de la despensa',
+  })
+}
+
+function getNavigationCategoryFilter() {
+  return screen.getByRole('combobox', {
+    name: 'Categoría',
+  })
+}
+
+function getNavigationLocationFilterGroup() {
+  return screen.getByRole('group', {
+    name: 'Filtrar por ubicación',
+  })
+}
+
+function getNavigationStockFilterGroup() {
+  return screen.getByRole('group', {
+    name: 'Filtrar por estado de existencias',
+  })
+}
+
+function getNavigationLocationFilterButton(
+  name: RegExp,
+) {
+  return within(
+    getNavigationLocationFilterGroup(),
+  ).getByRole('button', {
+    name,
+  })
+}
+
+function getNavigationStockFilterButton(
+  name: RegExp,
+) {
+  return within(
+    getNavigationStockFilterGroup(),
+  ).getByRole('button', {
+    name,
+  })
+}
+
+async function selectNavigationFilterCategory(
+  user: RouterTestUser,
+  categoryName: string,
+) {
+  const select =
+    getNavigationCategoryFilter()
+
+  const option = within(select).getByRole(
+    'option',
+    {
+      name: categoryName,
+    },
+  )
+
+  await user.selectOptions(
+    select,
+    option,
+  )
+
+  expect(option).toHaveProperty(
+    'selected',
+    true,
+  )
+}
+
+/* =========================================
+   VISIBLE PRODUCT ASSERTIONS
+   ========================================= */
+
+const NAVIGATION_INITIAL_VISIBLE_PRODUCTS = [
+  'Leche entera',
+  'Leche semidesnatada',
+  'Huevos',
+  'Arroz',
+  'Manzanas',
+  'Tomates',
+  'Yogur natural',
+] as const
+
+function expectNavigationVisibleProducts(
+  expectedNames: readonly string[],
+) {
+  const list = screen.queryByRole('list', {
+    name: 'Productos de la despensa',
+  })
+
+  const rows = list
+    ? within(list).getAllByRole('listitem')
+    : []
+
+  expect(rows).toHaveLength(
+    expectedNames.length,
+  )
+
+  for (const name of expectedNames) {
+    expect(
+      rows.some(
+        (row) =>
+          within(row).queryByText(name, {
+            exact: true,
+          }) !== null,
+      ),
+    ).toBe(true)
+  }
+}
+
+/* =========================================
+   DEFAULT FILTER ASSERTIONS
+   ========================================= */
+
+function expectNavigationDefaultFilters() {
+  expectInventoryPage()
+
+  expect(
+    getNavigationInventorySearch(),
+  ).toHaveValue('')
+
+  expect(
+    getNavigationCategoryFilter(),
+  ).toHaveValue('all')
+
+  expect(
+    getNavigationLocationFilterButton(
+      /^Todos/,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    getNavigationStockFilterButton(
+      /^Todos/,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  const selectedLocationButtons = within(
+    getNavigationLocationFilterGroup(),
+  )
+    .getAllByRole('button')
+    .filter(
+      (button) =>
+        button.getAttribute(
+          'aria-pressed',
+        ) === 'true',
+    )
+
+  expect(
+    selectedLocationButtons,
+  ).toHaveLength(1)
+
+  const selectedStockButtons = within(
+    getNavigationStockFilterGroup(),
+  )
+    .getAllByRole('button')
+    .filter(
+      (button) =>
+        button.getAttribute(
+          'aria-pressed',
+        ) === 'true',
+    )
+
+  expect(
+    selectedStockButtons,
+  ).toHaveLength(1)
+
+  expect(
+    screen.queryByRole('button', {
+      name: /^Limpiar todos los filtros/,
+    }),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', {
+      name: 'Borrar búsqueda',
+    }),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', {
+      name: 'Quitar filtro de categoría',
+    }),
+  ).not.toBeInTheDocument()
+}
+
+/* =========================================
+   COMBINED FILTER HELPER
+   ========================================= */
+
+async function applyNavigationCombinedFilters(
+  user: RouterTestUser,
+) {
+  await user.type(
+    getNavigationInventorySearch(),
+    'Leche',
+  )
+
+  await user.click(
+    getNavigationLocationFilterButton(
+      /^Nevera/,
+    ),
+  )
+
+  await user.click(
+    getNavigationStockFilterButton(
+      /^Stock bajo/,
+    ),
+  )
+
+  await selectNavigationFilterCategory(
+    user,
+    'Lácteos',
+  )
+
+  expect(
+    getNavigationInventorySearch(),
+  ).toHaveValue('Leche')
+
+  expect(
+    getNavigationLocationFilterButton(
+      /^Nevera/,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    getNavigationStockFilterButton(
+      /^Stock bajo/,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    getNavigationCategoryFilter(),
+  ).not.toHaveValue('all')
+
+  expect(
+    screen.getByRole('button', {
+      name: 'Limpiar todos los filtros (4 activos)',
+    }),
+  ).toBeInTheDocument()
+}
+
+/* =========================================
+   LOCAL FILTER LIFECYCLE TESTS
+   6 TESTS
+   ========================================= */
+
+describe('AppRouter inventory local filter lifecycle', () => {
+  /* =======================================
+     NAV-LC01
+     SEARCH RESET
+     ======================================= */
+
+  it('should reset inventory search after navigating to the dashboard and returning', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationDefaultFilters()
+
+    await user.type(
+      getNavigationInventorySearch(),
+      'Leche',
+    )
+
+    expect(
+      getNavigationInventorySearch(),
+    ).toHaveValue('Leche')
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+      'Leche semidesnatada',
+    ])
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Borrar búsqueda',
+      }),
+    ).toBeInTheDocument()
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectInventoryPageAbsent()
+
+    expect(
+      screen.queryByRole('searchbox', {
+        name: 'Buscar productos de la despensa',
+      }),
+    ).not.toBeInTheDocument()
+
+    await navigateFromHomeSidebar(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+  })
+
+  /* =======================================
+     NAV-LC02
+     LOCATION FILTER RESET
+     ======================================= */
+
+  it('should reset the location filter after navigating to shopping and returning', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await user.click(
+      getNavigationLocationFilterButton(
+        /^Despensa/,
+      ),
+    )
+
+    expect(
+      getNavigationLocationFilterButton(
+        /^Despensa/,
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expectNavigationVisibleProducts([
+      'Arroz',
+      'Manzanas',
+    ])
+
+    await navigateFromBottom(
+      user,
+      'shopping',
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateFromBottom(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expect(
+      getNavigationLocationFilterButton(
+        /^Despensa/,
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+  })
+
+  /* =======================================
+     NAV-LC03
+     STOCK FILTER RESET
+     ======================================= */
+
+  it('should reset the stock filter after navigating away from inventory', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await user.click(
+      getNavigationStockFilterButton(
+        /^Agotados/,
+      ),
+    )
+
+    expect(
+      getNavigationStockFilterButton(
+        /^Agotados/,
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expectNavigationVisibleProducts([
+      'Arroz',
+      'Yogur natural',
+    ])
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateFromBottom(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expect(
+      getNavigationStockFilterButton(
+        /^Agotados/,
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+  })
+
+  /* =======================================
+     NAV-LC04
+     CATEGORY FILTER RESET
+     ======================================= */
+
+  it('should reset the category filter after navigating to another home module', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await selectNavigationFilterCategory(
+      user,
+      'Lácteos',
+    )
+
+    expect(
+      getNavigationCategoryFilter(),
+    ).not.toHaveValue('all')
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Quitar filtro de categoría',
+      }),
+    ).toBeInTheDocument()
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+      'Leche semidesnatada',
+      'Yogur natural',
+    ])
+
+    await navigateFromHomeSidebar(
+      user,
+      'shopping',
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateFromHomeSidebar(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+  })
+
+  /* =======================================
+     NAV-LC05
+     COMBINED FILTER RESET
+     ======================================= */
+
+  it('should reset all combined filters across module navigation and browser history', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await applyNavigationCombinedFilters(
+      user,
+    )
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+    ])
+
+    await navigateThroughHomeModules(user)
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+
+    await applyNavigationCombinedFilters(
+      user,
+    )
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+    ])
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateBack(
+      INVENTORY_PATH,
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+
+    await navigateForward(
+      HOME_PATH,
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateFromBottom(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts(
+      NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+    )
+  })
+
+  /* =======================================
+     NAV-LC06
+     LOCAL RESET WITHOUT SHARED DATA LOSS
+     ======================================= */
+
+  it('should reset local filters without losing inventory mutations or movement history', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await createNavigationModifiedInventory(
+      user,
+    )
+
+    expectNavigationModifiedInventory()
+
+    const historiesBefore =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    await user.type(
+      getNavigationInventorySearch(),
+      'Café',
+    )
+
+    await user.click(
+      getNavigationLocationFilterButton(
+        /^Despensa/,
+      ),
+    )
+
+    await user.click(
+      getNavigationStockFilterButton(
+        /^Suficiente/,
+      ),
+    )
+
+    await selectNavigationFilterCategory(
+      user,
+      'Despensa',
+    )
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Limpiar todos los filtros (4 activos)',
+      }),
+    ).toBeInTheDocument()
+
+    expectNavigationVisibleProducts([
+      'Café molido',
+    ])
+
+    await navigateThroughHomeModules(user)
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationVisibleProducts([
+      ...NAVIGATION_INITIAL_VISIBLE_PRODUCTS,
+      'Café molido',
+      'Pan integral',
+    ])
+
+    expectNavigationModifiedInventory()
+
+    const historiesAfter =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    expect(historiesAfter).toEqual(
+      historiesBefore,
+    )
+
+    await expectNavigationSavedConfiguration(
+      user,
+      'Leche entera',
+      6,
+      'Despensa',
+    )
+
+    await expectNavigationSavedConfiguration(
+      user,
+      'Huevos',
+      8,
+      'Congelador',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationModifiedInventory()
+  }, 30000)
+})
