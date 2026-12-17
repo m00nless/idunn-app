@@ -44,6 +44,14 @@ import {
   InventoryPage,
 } from '../pages/InventoryPage'
 
+import type {
+  StockMovement,
+} from '../types/inventory.types'
+
+import {
+  getProductStockMovements,
+} from '../utils/stockHistory.utils'
+
 /* =========================================
    TEST TYPES
    ========================================= */
@@ -7862,3 +7870,1438 @@ describe(
     })
   },
 )
+
+
+/* =========================================
+   BLOCK D.5.3.3
+   INTERFACE RECOVERY
+   ========================================= */
+
+function expectInventoryInterfaceRecovered() {
+  expect(
+    screen.queryByRole('dialog'),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.getByRole('button', {
+      name: 'Restablecer demostración',
+    }),
+  ).toBeEnabled()
+
+  expect(
+    screen.getByRole('heading', {
+      name: 'Mi despensa',
+    }),
+  ).toBeVisible()
+
+  expect(
+    getHomeDataState().homeProducts,
+  ).toHaveLength(7)
+
+  expect(
+    getHomeDataState().stockMovements,
+  ).toHaveLength(5)
+}
+
+
+/* =========================================
+   EXTERNAL RESET INTERFACE RECOVERY
+   ========================================= */
+
+describe(
+  'InventoryPage external reset interface recovery',
+  () => {
+
+    /* =====================================
+       04. ADD PRODUCT DIALOG
+       ===================================== */
+
+    it('should close the add product dialog after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      await page.user.click(
+        screen.getByRole('button', {
+          name: 'Añadir producto',
+        }),
+      )
+
+      expect(
+        screen.getByRole('dialog', {
+          name: 'Añadir a mi despensa',
+        }),
+      ).toBeVisible()
+
+      const previousVersion =
+        getHomeDataState().demoVersion
+
+      executeExternalReset(page)
+
+      expectInventoryInterfaceRecovered()
+
+      expect(
+        getHomeDataState().demoVersion,
+      ).toBe(previousVersion + 1)
+
+      expect(
+        getHomeDataState().homeProducts,
+      ).toEqual(
+        page.initialState.homeProducts,
+      )
+
+      // The add dialog can be opened again.
+
+      await page.user.click(
+        screen.getByRole('button', {
+          name: 'Añadir producto',
+        }),
+      )
+
+      expect(
+        screen.getByRole('dialog', {
+          name: 'Añadir a mi despensa',
+        }),
+      ).toBeVisible()
+    })
+
+    /* =====================================
+       05. EDIT PRODUCT DIALOG
+       ===================================== */
+
+    it('should close the edit product dialog after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      const card = getProductCard(
+        MILK_PRODUCT_NAME,
+      )
+
+      await page.user.click(
+        within(card).getByRole('button', {
+          name: `Opciones de ${MILK_PRODUCT_NAME}`,
+        }),
+      )
+
+      const operations = within(card).getByRole(
+        'group',
+
+        {
+          name: `Operaciones de ${MILK_PRODUCT_NAME}`,
+        },
+      )
+
+      await page.user.click(
+        within(operations).getByRole('button', {
+          name: 'Configurar producto',
+        }),
+      )
+
+      expect(
+        screen.getByRole('dialog', {
+          name: 'Configurar producto',
+        }),
+      ).toBeVisible()
+
+      executeExternalReset(page)
+
+      expectInventoryInterfaceRecovered()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(1)
+
+      expect(
+        getInventoryProduct().minStock,
+      ).toBe(3)
+
+      expect(
+        getInventoryProduct().location,
+      ).toBe('fridge')
+
+      expect(
+        getHomeDataState().homeProducts,
+      ).toEqual(
+        page.initialState.homeProducts,
+      )
+    })
+
+    /* =====================================
+       06. STOCK HISTORY DIALOG
+       ===================================== */
+
+    it('should close the stock history dialog and restore its initial movements after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      executeExternalStockAdjustment(
+        page,
+
+        4,
+
+        'recovery-history-external-purchase',
+
+        'purchase',
+      )
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(5)
+
+      await openHistoryDialog(page.user)
+
+      expect(
+        getHistoryDialog(),
+      ).toBeVisible()
+
+      expect(
+        getHistoryRows(),
+      ).toHaveLength(2)
+
+      await selectHistoryDirection(
+        page.user,
+
+        'in',
+      )
+
+      await selectHistoryReason(
+        page.user,
+
+        'purchase',
+      )
+
+      expect(
+        getHistoryRows(),
+      ).toHaveLength(1)
+
+      executeExternalReset(page)
+
+      expectInventoryInterfaceRecovered()
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(1)
+
+      expect(
+        getHomeDataState().stockMovements,
+      ).toEqual(
+        page.initialState.stockMovements,
+      )
+
+      // Reopen the history with fresh filters.
+
+      await openHistoryDialog(page.user)
+
+      expect(
+        getHistoryDialog(),
+      ).toBeVisible()
+
+      expect(
+        getHistoryDirectionButton('all'),
+      ).toHaveAttribute(
+        'aria-pressed',
+
+        'true',
+      )
+
+      expect(
+        getHistoryReasonSelect(),
+      ).toHaveValue('all')
+
+      expect(
+        getHistoryRows(),
+      ).toHaveLength(1)
+
+      expect(
+        getHistoryCount(),
+      ).toHaveTextContent('1 de 1')
+    })
+
+    /* =====================================
+       07. STALE RESET CONFIRMATION
+       ===================================== */
+
+    it('should invalidate an open reset confirmation after another consumer resets the demonstration', async () => {
+      const page = renderReactiveStockPage()
+
+      executeExternalStockAdjustment(
+        page,
+
+        4,
+
+        'recovery-before-reset-confirmation',
+
+        'purchase',
+      )
+
+      await page.user.click(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      )
+
+      expect(
+        screen.getByRole('dialog', {
+          name: 'Restablecer demostración',
+        }),
+      ).toBeVisible()
+
+      const previousVersion =
+        getHomeDataState().demoVersion
+
+      executeExternalReset(page)
+
+      expectInventoryInterfaceRecovered()
+
+      expect(
+        getHomeDataState().demoVersion,
+      ).toBe(previousVersion + 1)
+
+      expect(
+        getInventoryProduct().stock,
+      ).toBe(1)
+
+      // A new confirmation must belong to
+      // the current demonstration version.
+
+      await page.user.click(
+        screen.getByRole('button', {
+          name: 'Restablecer demostración',
+        }),
+      )
+
+      const newDialog =
+        screen.getByRole('dialog', {
+          name: 'Restablecer demostración',
+        })
+
+      expect(newDialog).toBeVisible()
+
+      await page.user.click(
+        within(newDialog).getByRole('button', {
+          name: 'Cancelar',
+        }),
+      )
+
+      expectInventoryInterfaceRecovered()
+
+      // Cancelling must not execute a
+      // second demonstration reset.
+
+      expect(
+        getHomeDataState().demoVersion,
+      ).toBe(previousVersion + 1)
+    })
+
+    /* =====================================
+       08. FILTER AND LIST RECOVERY
+       ===================================== */
+
+    it('should restore the visible inventory and clear active filters after an external reset', async () => {
+      const page = renderReactiveStockPage()
+
+      const searchInput =
+        screen.getByRole('searchbox', {
+          name: 'Buscar productos de la despensa',
+        })
+
+      await page.user.type(
+        searchInput,
+
+        'leche entera',
+      )
+
+      expect(
+        searchInput,
+      ).toHaveValue('leche entera')
+
+      const locationGroup =
+        screen.getByRole('group', {
+          name: 'Filtrar por ubicación',
+        })
+
+      await page.user.click(
+        within(locationGroup).getByRole(
+          'button',
+
+          {
+            name: /^Nevera/,
+          },
+        ),
+      )
+
+      const stockGroup =
+        screen.getByRole('group', {
+          name: 'Filtrar por estado de existencias',
+        })
+
+      await page.user.click(
+        within(stockGroup).getByRole(
+          'button',
+
+          {
+            name: /^Stock bajo/,
+          },
+        ),
+      )
+
+      const categorySelect =
+        screen.getByRole('combobox', {
+          name: 'Categoría',
+        })
+
+      await page.user.selectOptions(
+        categorySelect,
+
+        'category:demo-category-1',
+      )
+
+      const filteredList =
+        screen.getByRole('list', {
+          name: 'Productos de la despensa',
+        })
+
+      expect(
+        within(filteredList).getAllByRole(
+          'article',
+        ),
+      ).toHaveLength(1)
+
+      expect(
+        getProductCard(MILK_PRODUCT_NAME),
+      ).toBeVisible()
+
+      const previousVersion =
+        getHomeDataState().demoVersion
+
+      executeExternalReset(page)
+
+      expectInventoryInterfaceRecovered()
+
+      expect(
+        screen.getByRole('searchbox', {
+          name: 'Buscar productos de la despensa',
+        }),
+      ).toHaveValue('')
+
+      expect(
+        screen.getByRole('combobox', {
+          name: 'Categoría',
+        }),
+      ).toHaveValue('all')
+
+      expect(
+        screen.queryByRole('button', {
+          name: /^Limpiar todos los filtros/,
+        }),
+      ).not.toBeInTheDocument()
+
+      const restoredList =
+        screen.getByRole('list', {
+          name: 'Productos de la despensa',
+        })
+
+      expect(
+        within(restoredList).getAllByRole(
+          'article',
+        ),
+      ).toHaveLength(7)
+
+      expect(
+        getHomeDataState().demoVersion,
+      ).toBe(previousVersion + 1)
+
+      expect(
+        getHomeDataState().homeProducts,
+      ).toEqual(
+        page.initialState.homeProducts,
+      )
+    })
+  },
+)
+
+/* =========================================
+   BLOCK D.5.4.1
+   REACTIVE STOCK HISTORY
+   ========================================= */
+
+describe('InventoryPage reactive stock history', () => {
+
+  /* =======================================
+     01. LIVE HISTORY UPDATE
+     ======================================= */
+
+  it('should update an open stock history after an external stock movement', async () => {
+    const page = renderReactiveStockPage()
+
+    await openHistoryDialog(page.user)
+
+    const originalDialog = getHistoryDialog()
+
+    expect(
+      originalDialog,
+    ).toBeVisible()
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('1 L')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('1 de 1')
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+1 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('1')
+
+    /* EXTERNAL PURCHASE */
+
+    executeExternalStockAdjustment(
+      page,
+      3,
+      'reactive-history-external-purchase',
+      'purchase',
+    )
+
+    // The existing dialog must remain mounted.
+
+    expect(
+      getHistoryDialog(),
+    ).toBe(originalDialog)
+
+    expect(
+      getHistoryDialog(),
+    ).toBeVisible()
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(4)
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('4 L')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('2 de 2')
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+4 L')
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent('0 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('2')
+
+    /* VERIFY NEW HISTORY ENTRY */
+
+    const newMovementRow =
+      getHistoryRowByTimestamp(
+        '2026-12-17T10:00:00.000Z',
+      )
+
+    expect(
+      within(newMovementRow).getByText(
+        'Compra',
+      ),
+    ).toBeVisible()
+
+    expect(
+      within(newMovementRow).getByText(
+        '+3 L',
+      ),
+    ).toBeVisible()
+
+    expect(
+      getHistoryDefinition(
+        newMovementRow,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent('4 L')
+
+    expect(
+      getHistoryRows()[0],
+    ).toBe(newMovementRow)
+
+    /* VERIFY SHARED STATE */
+
+    const newMovements =
+      getNewMovements(page.initialState)
+
+    expect(
+      newMovements,
+    ).toHaveLength(1)
+
+    expect(
+      newMovements[0],
+    ).toMatchObject({
+      id: 'reactive-history-external-purchase',
+
+      homeProductId:
+        getInventoryProduct().id,
+
+      delta: 3,
+
+      stockAfter: 4,
+
+      reason: 'purchase',
+
+      userId: 'external-test-user',
+    })
+
+    expect(
+      getHomeDataState().demoVersion,
+    ).toBe(page.initialState.demoVersion)
+  })
+
+  /* =======================================
+     02. PRESERVE ACTIVE HISTORY FILTERS
+     ======================================= */
+
+  it('should preserve active history filters while receiving external stock movements', async () => {
+    const page = renderReactiveStockPage()
+
+    executeExternalStockAdjustment(
+      page,
+      3,
+      'reactive-history-initial-purchase',
+      'purchase',
+    )
+
+    await openHistoryDialog(page.user)
+
+    const originalDialog = getHistoryDialog()
+
+    await selectHistoryDirection(
+      page.user,
+      'in',
+    )
+
+    await selectHistoryReason(
+      page.user,
+      'purchase',
+    )
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('purchase')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('1 de 2')
+
+    /* EXTERNAL CONSUMPTION */
+
+    executeExternalStockAdjustment(
+      page,
+      -1,
+      'reactive-history-hidden-consumption',
+      'consumption',
+    )
+
+    expect(
+      getHistoryDialog(),
+    ).toBe(originalDialog)
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('purchase')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('1 de 3')
+
+    expect(
+      within(getHistoryList()).queryByText(
+        'Consumo',
+      ),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('3 L')
+
+    /* EXTERNAL PURCHASE MATCHING FILTERS */
+
+    executeExternalStockAdjustment(
+      page,
+      2,
+      'reactive-history-visible-purchase',
+      'purchase',
+    )
+
+    expect(
+      getHistoryDialog(),
+    ).toBe(originalDialog)
+
+    expect(
+      getHistoryDirectionButton('in'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('purchase')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('2 de 4')
+
+    expect(
+      within(getHistoryList()).getAllByText(
+        'Compra',
+      ),
+    ).toHaveLength(2)
+
+    expect(
+      within(getHistoryList()).queryByText(
+        'Consumo',
+      ),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('5 L')
+
+    /* CLEAR FILTERS */
+
+    await page.user.click(
+      getHistoryClearFiltersButton(),
+    )
+
+    expect(
+      getHistoryDirectionButton('all'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('all')
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(4)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('4 de 4')
+
+    expect(
+      within(getHistoryList()).getByText(
+        'Consumo',
+      ),
+    ).toBeVisible()
+
+    expect(
+      getNewMovements(page.initialState),
+    ).toHaveLength(3)
+  })
+
+  /* =======================================
+     03. GLOBAL METRICS WITH ACTIVE FILTERS
+     ======================================= */
+
+  it('should update global history metrics independently of the active movement filters', async () => {
+    const page = renderReactiveStockPage()
+
+    executeExternalStockAdjustment(
+      page,
+      5,
+      'reactive-metrics-initial-purchase',
+      'purchase',
+    )
+
+    executeExternalStockAdjustment(
+      page,
+      -2,
+      'reactive-metrics-initial-consumption',
+      'consumption',
+    )
+
+    await openHistoryDialog(page.user)
+
+    await selectHistoryDirection(
+      page.user,
+      'out',
+    )
+
+    await selectHistoryReason(
+      page.user,
+      'consumption',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('1 de 3')
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('4 L')
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+6 L')
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent('−2 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('3')
+
+    /* EXTERNAL ENTRY HIDDEN BY FILTERS */
+
+    executeExternalStockAdjustment(
+      page,
+      3,
+      'reactive-metrics-hidden-purchase',
+      'purchase',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('1 de 4')
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('7 L')
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+9 L')
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent('−2 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('4')
+
+    /* EXTERNAL EXIT MATCHING FILTERS */
+
+    executeExternalStockAdjustment(
+      page,
+      -1,
+      'reactive-metrics-visible-consumption',
+      'consumption',
+    )
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(2)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('2 de 5')
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('6 L')
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+9 L')
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent('−3 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('5')
+
+    expect(
+      getHistoryDirectionButton('out'),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(
+      getHistoryReasonSelect(),
+    ).toHaveValue('consumption')
+
+    expect(
+      within(getHistoryList()).getAllByText(
+        'Consumo',
+      ),
+    ).toHaveLength(2)
+
+    /* VERIFY STOCK AND MOVEMENT INTEGRITY */
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(6)
+
+    const productMovements =
+      getProductMovements()
+
+    expect(
+      productMovements,
+    ).toHaveLength(5)
+
+    const netChange = productMovements.reduce(
+      (total, movement) =>
+        total + movement.delta,
+      0,
+    )
+
+    expect(netChange).toBe(6)
+
+    expect(
+      getNewMovements(page.initialState),
+    ).toHaveLength(4)
+
+    expect(
+      getHomeDataState().demoVersion,
+    ).toBe(page.initialState.demoVersion)
+  })
+})
+
+
+/* =========================================
+   BLOCK D.5.4.2
+   STOCK HISTORY CHRONOLOGY
+   ========================================= */
+
+function createChronologyFixture(
+  includeInvalidDates = false,
+): HomeDataState {
+  const state = createHomeDataFixture()
+
+  const product = state.homeProducts.find(
+    (item) => item.productId === MILK_PRODUCT_ID,
+  )
+
+  if (!product) {
+    throw new Error(
+      'Milk inventory product not found',
+    )
+  }
+
+  const sameTimestamp =
+    '2026-12-17T10:00:00.000Z'
+
+  const movements: StockMovement[] = [
+    {
+      id: 'chronology-initial',
+
+      homeProductId: product.id,
+
+      delta: 1,
+
+      stockAfter: 1,
+
+      reason: 'initial',
+
+      userId: null,
+
+      createdAt:
+        '2026-12-01T10:00:00.000Z',
+    },
+
+    {
+      id: 'chronology-manual',
+
+      homeProductId: product.id,
+
+      delta: 2,
+
+      stockAfter: 3,
+
+      reason: 'manual',
+
+      userId: null,
+
+      createdAt: includeInvalidDates
+        ? 'invalid-date-first'
+        : '2026-12-05T10:00:00.000Z',
+    },
+
+    {
+      id: 'chronology-z-purchase',
+
+      homeProductId: product.id,
+
+      delta: 3,
+
+      stockAfter: 6,
+
+      reason: 'purchase',
+
+      userId: null,
+
+      createdAt: sameTimestamp,
+    },
+
+    {
+      id: 'chronology-a-consumption',
+
+      homeProductId: product.id,
+
+      delta: -2,
+
+      stockAfter: 4,
+
+      reason: 'consumption',
+
+      userId: null,
+
+      createdAt: sameTimestamp,
+    },
+
+    {
+      id: 'chronology-adjustment',
+
+      homeProductId: product.id,
+
+      delta: 2,
+
+      stockAfter: 6,
+
+      reason: 'adjustment',
+
+      userId: null,
+
+      createdAt: includeInvalidDates
+        ? 'invalid-date-second'
+        : '2026-12-17T11:00:00.000Z',
+    },
+
+    {
+      id: 'chronology-latest',
+
+      homeProductId: product.id,
+
+      delta: 1,
+
+      stockAfter: 7,
+
+      reason: 'purchase',
+
+      userId: null,
+
+      createdAt:
+        '2026-12-17T12:00:00.000Z',
+    },
+  ]
+
+  return {
+    ...state,
+
+    homeProducts: state.homeProducts.map(
+      (item) =>
+        item.id === product.id
+          ? {
+              ...item,
+
+              stock: 7,
+
+              updatedAt:
+                '2026-12-17T12:00:00.000Z',
+            }
+          : item,
+    ),
+
+    stockMovements: [
+      ...state.stockMovements.filter(
+        (movement) =>
+          movement.homeProductId !== product.id,
+      ),
+
+      ...movements,
+    ],
+  }
+}
+
+
+/* =========================================
+   STOCK HISTORY CHRONOLOGY TESTS
+   ========================================= */
+
+describe('InventoryPage stock history chronology', () => {
+
+  /* =======================================
+     01. STABLE TIMESTAMP ORDERING
+     ======================================= */
+
+  it('should preserve the original relative order of movements with identical timestamps without mutating the source array', async () => {
+    const initialState =
+      createChronologyFixture()
+
+    const product =
+      initialState.homeProducts.find(
+        (item) =>
+          item.productId === MILK_PRODUCT_ID,
+      )
+
+    if (!product) {
+      throw new Error(
+        'Milk inventory product not found',
+      )
+    }
+
+    const sourceMovements =
+      initialState.stockMovements
+
+    const originalSnapshot =
+      structuredClone(sourceMovements)
+
+    const orderedMovements =
+      getProductStockMovements(
+        sourceMovements,
+        product.id,
+      )
+
+    expect(
+      orderedMovements.map(
+        (movement) => movement.id,
+      ),
+    ).toEqual([
+      'chronology-latest',
+
+      'chronology-adjustment',
+
+      'chronology-z-purchase',
+
+      'chronology-a-consumption',
+
+      'chronology-manual',
+
+      'chronology-initial',
+    ])
+
+    expect(
+      sourceMovements,
+    ).toEqual(originalSnapshot)
+
+    expect(
+      orderedMovements,
+    ).not.toBe(sourceMovements)
+
+    expect(
+      orderedMovements,
+    ).toHaveLength(6)
+
+    expect(
+      orderedMovements.every(
+        (movement) =>
+          movement.homeProductId === product.id,
+      ),
+    ).toBe(true)
+
+    /* VERIFY THE RENDERED HISTORY */
+
+    const page =
+      renderReactiveStockPage(initialState)
+
+    await openHistoryDialog(page.user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('6 de 6')
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('7 L')
+
+    const timestamps = rows.map(
+      (row) =>
+        row
+          .querySelector('time')
+          ?.getAttribute('datetime'),
+    )
+
+    expect(timestamps).toEqual([
+      '2026-12-17T12:00:00.000Z',
+
+      '2026-12-17T11:00:00.000Z',
+
+      '2026-12-17T10:00:00.000Z',
+
+      '2026-12-17T10:00:00.000Z',
+
+      '2026-12-05T10:00:00.000Z',
+
+      '2026-12-01T10:00:00.000Z',
+    ])
+
+    /* VERIFY STABLE RELATIVE ORDER */
+
+    expect(
+      within(rows[2]).getByText('Compra'),
+    ).toBeVisible()
+
+    expect(
+      within(rows[3]).getByText('Consumo'),
+    ).toBeVisible()
+
+    expect(
+      getHistoryDefinition(
+        rows[2],
+        'Stock resultante',
+      ),
+    ).toHaveTextContent('6 L')
+
+    expect(
+      getHistoryDefinition(
+        rows[3],
+        'Stock resultante',
+      ),
+    ).toHaveTextContent('4 L')
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+  })
+
+  /* =======================================
+     02. INVALID DATE ORDERING AND DISPLAY
+     ======================================= */
+
+  it('should place invalid movement dates after valid dates while preserving all movements and their original data', async () => {
+    const initialState =
+      createChronologyFixture(true)
+
+    const product =
+      initialState.homeProducts.find(
+        (item) =>
+          item.productId === MILK_PRODUCT_ID,
+      )
+
+    if (!product) {
+      throw new Error(
+        'Milk inventory product not found',
+      )
+    }
+
+    const sourceMovements =
+      initialState.stockMovements
+
+    const originalSnapshot =
+      structuredClone(sourceMovements)
+
+    const orderedMovements =
+      getProductStockMovements(
+        sourceMovements,
+        product.id,
+      )
+
+    /* VALID DATES FIRST */
+
+    expect(
+      orderedMovements.map(
+        (movement) => movement.id,
+      ),
+    ).toEqual([
+      'chronology-latest',
+
+      'chronology-z-purchase',
+
+      'chronology-a-consumption',
+
+      'chronology-initial',
+
+      'chronology-manual',
+
+      'chronology-adjustment',
+    ])
+
+    expect(
+      sourceMovements,
+    ).toEqual(originalSnapshot)
+
+    expect(
+      orderedMovements,
+    ).not.toBe(sourceMovements)
+
+    expect(
+      orderedMovements,
+    ).toHaveLength(6)
+
+    /* INVALID DATES MUST BE PRESERVED */
+
+    const invalidMovements =
+      orderedMovements.filter(
+        (movement) =>
+          !Number.isFinite(
+            Date.parse(movement.createdAt),
+          ),
+      )
+
+    expect(
+      invalidMovements.map(
+        (movement) => movement.createdAt,
+      ),
+    ).toEqual([
+      'invalid-date-first',
+
+      'invalid-date-second',
+    ])
+
+    /* VERIFY THE RENDERED HISTORY */
+
+    const page =
+      renderReactiveStockPage(initialState)
+
+    await openHistoryDialog(page.user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(6)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent('6 de 6')
+
+    expect(
+      getHistoryCurrentStock(),
+    ).toHaveTextContent('7 L')
+
+    const timestamps = rows.map(
+      (row) =>
+        row
+          .querySelector('time')
+          ?.getAttribute('datetime'),
+    )
+
+    expect(timestamps).toEqual([
+      '2026-12-17T12:00:00.000Z',
+
+      '2026-12-17T10:00:00.000Z',
+
+      '2026-12-17T10:00:00.000Z',
+
+      '2026-12-01T10:00:00.000Z',
+
+      null,
+
+      null,
+    ])
+
+    /* INVALID DATE PRESENTATION */
+
+    const invalidDateLabels =
+      within(getHistoryList()).getAllByText(
+        'Fecha no disponible',
+      )
+
+    expect(
+      invalidDateLabels,
+    ).toHaveLength(2)
+
+    expect(
+      within(rows[4]).getByText(
+        'Fecha no disponible',
+      ),
+    ).toBeVisible()
+
+    expect(
+      within(rows[5]).getByText(
+        'Fecha no disponible',
+      ),
+    ).toBeVisible()
+
+    expect(
+      rows[4].querySelector('time'),
+    ).not.toHaveAttribute('datetime')
+
+    expect(
+      rows[5].querySelector('time'),
+    ).not.toHaveAttribute('datetime')
+
+    /* STABLE INVALID DATE ORDER */
+
+    expect(
+      within(rows[4]).getByText(
+        'Movimiento manual',
+      ),
+    ).toBeVisible()
+
+    expect(
+      within(rows[5]).getByText(
+        'Ajuste de existencias',
+      ),
+    ).toBeVisible()
+
+    /* ALL MOVEMENTS CONTRIBUTE TO TOTALS */
+
+    expect(
+      getHistorySummaryMetric('Entradas'),
+    ).toHaveTextContent('+9 L')
+
+    expect(
+      getHistorySummaryMetric('Salidas'),
+    ).toHaveTextContent('−2 L')
+
+    expect(
+      getHistorySummaryMetric('Movimientos'),
+    ).toHaveTextContent('6')
+
+    /* NO SHARED STATE MUTATIONS */
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+  })
+})

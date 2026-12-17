@@ -1239,3 +1239,321 @@ describe('useInventory reset demonstration', () => {
     ).toBe(1)
   })
 })
+
+
+/* =========================================
+   EXTERNAL RESET SYNCHRONIZATION
+   ========================================= */
+
+describe('useInventory external reset synchronization', () => {
+
+  /* =======================================
+     01. RESET LOCAL FILTERS
+     ======================================= */
+
+  it('should restore local filters after an external demonstration reset', () => {
+    const { result } = renderHook(
+      () => ({
+        inventory: useInventory(),
+        home: useHomeData(),
+      }),
+
+      {
+        wrapper: createWrapper(),
+      },
+    )
+
+    act(() => {
+      result.current.inventory.setFilters({
+        query: 'leche',
+
+        location: 'fridge',
+
+        stock: 'low',
+
+        category: {
+          kind: 'category',
+
+          categoryId: 'demo-category-1',
+        },
+      })
+    })
+
+    expect(
+      result.current.inventory.hasActiveFilters,
+    ).toBe(true)
+
+    expect(
+      result.current.inventory.visibleItems,
+    ).toHaveLength(1)
+
+    const previousVersion =
+      result.current.inventory.demoVersion
+
+    act(() => {
+      const resetResult =
+        result.current.home.resetDemo()
+
+      expect(
+        resetResult.status,
+      ).toBe('success')
+    })
+
+    expect(
+      result.current.inventory.demoVersion,
+    ).toBe(previousVersion + 1)
+
+    expect(
+      result.current.inventory.filters,
+    ).toEqual(DEFAULT_INVENTORY_FILTERS)
+
+    expect(
+      result.current.inventory.hasActiveFilters,
+    ).toBe(false)
+
+    expect(
+      result.current.inventory.visibleItems,
+    ).toHaveLength(7)
+
+    expect(
+      result.current.inventory.locationItems,
+    ).toHaveLength(7)
+
+    expect(
+      result.current.inventory.dialog,
+    ).toBeNull()
+
+    expect(
+      result.current.inventory.error,
+    ).toBeNull()
+  })
+
+  /* =======================================
+     02. CLEAR PREVIOUS ERRORS
+     ======================================= */
+
+  it('should clear previous inventory errors after an external demonstration reset', () => {
+    const { result } = renderHook(
+      () => ({
+        inventory: useInventory(),
+        home: useHomeData(),
+      }),
+
+      {
+        wrapper: createWrapper(),
+      },
+    )
+
+    act(() => {
+      result.current.inventory.handleAdjustStock({
+        homeProductId:
+          TEST_INVENTORY_IDS.milk,
+
+        delta: -2,
+
+        reason: 'consumption',
+      })
+    })
+
+    expect(
+      result.current.inventory.error,
+    ).toEqual(expect.any(String))
+
+    expect(
+      result.current.inventory.error,
+    ).not.toBe('')
+
+    expect(
+      findItem(
+        result.current.inventory.items,
+      ).stock,
+    ).toBe(1)
+
+    expect(
+      result.current.inventory.movements,
+    ).toHaveLength(5)
+
+    act(() => {
+      const resetResult =
+        result.current.home.resetDemo()
+
+      expect(
+        resetResult.status,
+      ).toBe('success')
+    })
+
+    expect(
+      result.current.inventory.error,
+    ).toBeNull()
+
+    expect(
+      result.current.inventory.dialog,
+    ).toBeNull()
+
+    expect(
+      result.current.inventory.selectedItem,
+    ).toBeUndefined()
+
+    expect(
+      result.current.inventory.filters,
+    ).toEqual(DEFAULT_INVENTORY_FILTERS)
+
+    expect(
+      result.current.inventory.movements,
+    ).toHaveLength(5)
+  })
+
+  /* =======================================
+     03. MULTIPLE CONSUMER SYNCHRONIZATION
+     ======================================= */
+
+  it('should reset independent interface states across multiple inventory consumers', () => {
+    const { result } = renderHook(
+      () => ({
+        first: useInventory(),
+        second: useInventory(),
+        home: useHomeData(),
+      }),
+
+      {
+        wrapper: createWrapper(),
+      },
+    )
+
+    const selectedProduct = findItem(
+      result.current.second.items,
+    )
+
+    act(() => {
+      result.current.first.handleLocationChange(
+        'fridge',
+      )
+
+      result.current.first.openAddDialog()
+
+      result.current.second.handleLocationChange(
+        'pantry',
+      )
+
+      result.current.second.openHistoryDialog(
+        selectedProduct,
+      )
+    })
+
+    expect(
+      result.current.first.filters.location,
+    ).toBe('fridge')
+
+    expect(
+      result.current.second.filters.location,
+    ).toBe('pantry')
+
+    expect(
+      result.current.first.dialog,
+    ).toEqual({
+      kind: 'add',
+    })
+
+    expect(
+      result.current.second.dialog,
+    ).toEqual({
+      kind: 'history',
+
+      itemId: selectedProduct.id,
+    })
+
+    act(() => {
+      result.current.first.handleAdjustStock({
+        homeProductId:
+          TEST_INVENTORY_IDS.milk,
+
+        delta: 3,
+
+        reason: 'manual',
+      })
+    })
+
+    expect(
+      findItem(
+        result.current.first.items,
+      ).stock,
+    ).toBe(4)
+
+    expect(
+      findItem(
+        result.current.second.items,
+      ).stock,
+    ).toBe(4)
+
+    // Ordinary stock mutations must not
+    // reset independent interface states.
+
+    expect(
+      result.current.first.dialog?.kind,
+    ).toBe('add')
+
+    expect(
+      result.current.second.dialog?.kind,
+    ).toBe('history')
+
+    const previousVersion =
+      result.current.home.state.demoVersion
+
+    act(() => {
+      result.current.first.resetDemo()
+    })
+
+    expect(
+      result.current.home.state.demoVersion,
+    ).toBe(previousVersion + 1)
+
+    for (const inventory of [
+      result.current.first,
+      result.current.second,
+    ]) {
+      expect(
+        inventory.demoVersion,
+      ).toBe(previousVersion + 1)
+
+      expect(
+        inventory.dialog,
+      ).toBeNull()
+
+      expect(
+        inventory.selectedItem,
+      ).toBeUndefined()
+
+      expect(
+        inventory.error,
+      ).toBeNull()
+
+      expect(
+        inventory.filters,
+      ).toEqual(DEFAULT_INVENTORY_FILTERS)
+
+      expect(
+        inventory.hasActiveFilters,
+      ).toBe(false)
+
+      expect(
+        findItem(inventory.items).stock,
+      ).toBe(1)
+
+      expect(
+        inventory.movements,
+      ).toHaveLength(5)
+    }
+
+    expect(
+      result.current.first.items,
+    ).toEqual(
+      result.current.second.items,
+    )
+
+    expect(
+      result.current.first.movements,
+    ).toEqual(
+      result.current.second.movements,
+    )
+  })
+})

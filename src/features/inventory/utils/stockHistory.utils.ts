@@ -4,6 +4,10 @@ import type {
   StockMovementReason,
 } from '../types/inventory.types'
 
+/* =========================================
+   STOCK HISTORY TYPES
+   ========================================= */
+
 export type StockHistoryFilter =
   | 'all'
   | 'in'
@@ -16,7 +20,53 @@ export interface StockHistorySummary {
   netChange: number
 }
 
-/* PRODUCT MOVEMENTS */
+/* =========================================
+   CHRONOLOGICAL COMPARATOR
+   ========================================= */
+
+function compareStockMovementDates(
+  first: StockMovement,
+  second: StockMovement,
+): number {
+  const firstTimestamp =
+    Date.parse(first.createdAt)
+
+  const secondTimestamp =
+    Date.parse(second.createdAt)
+
+  const firstDateValid =
+    Number.isFinite(firstTimestamp)
+
+  const secondDateValid =
+    Number.isFinite(secondTimestamp)
+
+  // Preserve the original relative order
+  // when both dates are invalid.
+
+  if (!firstDateValid && !secondDateValid) {
+    return 0
+  }
+
+  // Invalid dates must appear after
+  // all movements with valid dates.
+
+  if (!firstDateValid) {
+    return 1
+  }
+
+  if (!secondDateValid) {
+    return -1
+  }
+
+  // Most recent valid movement first.
+  // Equal timestamps preserve source order.
+
+  return secondTimestamp - firstTimestamp
+}
+
+/* =========================================
+   PRODUCT MOVEMENTS
+   ========================================= */
 
 export function getProductStockMovements(
   movements: readonly StockMovement[],
@@ -27,14 +77,12 @@ export function getProductStockMovements(
       (movement) =>
         movement.homeProductId === homeProductId,
     )
-    .sort(
-      (first, second) =>
-        Date.parse(second.createdAt) -
-        Date.parse(first.createdAt),
-    )
+    .sort(compareStockMovementDates)
 }
 
-/* MOVEMENT FILTERS */
+/* =========================================
+   MOVEMENT FILTERS
+   ========================================= */
 
 export function filterStockMovements(
   movements: readonly StockMovement[],
@@ -55,7 +103,9 @@ export function filterStockMovements(
   })
 }
 
-/* MOVEMENT SUMMARY */
+/* =========================================
+   MOVEMENT SUMMARY
+   ========================================= */
 
 export function getStockHistorySummary(
   movements: readonly StockMovement[],
@@ -75,20 +125,29 @@ export function getStockHistorySummary(
 
   return {
     totalMovements: movements.length,
+
     totalEntries,
+
     totalExits,
+
     netChange: totalEntries - totalExits,
   }
 }
 
-/* DATE FORMATTING */
+/* =========================================
+   DATE FORMATTING
+   ========================================= */
 
 const movementDateFormatter =
   new Intl.DateTimeFormat('es-ES', {
     day: 'numeric',
+
     month: 'short',
+
     year: 'numeric',
+
     hour: '2-digit',
+
     minute: '2-digit',
   })
 
