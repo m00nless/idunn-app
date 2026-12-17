@@ -1642,3 +1642,196 @@ describe('InventoryPage reset cancellation integrity', () => {
     ).toBe(initialState.demoVersion)
   })
 })
+
+
+/* =========================================
+   BLOCK E.2.3
+   RESET CONFIRMATION AND VERSION CONTROL
+   ========================================= */
+
+describe('InventoryPage reset confirmation integrity', () => {
+  it('should restore the initial shared state only after explicit confirmation', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      3,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(4)
+
+    expect(
+      modifiedState,
+    ).not.toEqual(initialState)
+
+    await openResetConfirmation(user)
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    const restoredState =
+      getInventoryHomeDataState()
+
+    expect(
+      restoredState,
+    ).toEqual({
+      ...initialState,
+      demoVersion:
+        initialState.demoVersion + 1,
+    })
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(1)
+
+    expect(
+      restoredState.stockMovements,
+    ).toEqual(
+      initialState.stockMovements,
+    )
+
+    expect(
+      restoredState.homeId,
+    ).toBe(initialState.homeId)
+  })
+
+  it('should execute exactly one reset after cancelling and reopening the confirmation dialog', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      2,
+    )
+
+    const modifiedState =
+      getInventoryHomeDataState()
+
+    await openResetConfirmation(user)
+
+    await cancelResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    expect(
+      getInventoryHomeDataState().demoVersion,
+    ).toBe(initialState.demoVersion)
+
+    await openResetConfirmation(user)
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(modifiedState)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual({
+      ...initialState,
+      demoVersion:
+        initialState.demoVersion + 1,
+    })
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(1)
+  })
+
+  it('should increment the current demo version exactly once for each consecutive confirmed reset', async () => {
+    const { user, initialState } =
+      renderInventoryPage()
+
+    await increaseResetTestMilkStock(
+      user,
+      3,
+    )
+
+    await openResetConfirmation(user)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    const firstRestoredState =
+      getInventoryHomeDataState()
+
+    expect(
+      firstRestoredState,
+    ).toEqual({
+      ...initialState,
+      demoVersion:
+        initialState.demoVersion + 1,
+    })
+
+    await increaseResetTestMilkStock(
+      user,
+      2,
+    )
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(3)
+
+    const secondModifiedState =
+      getInventoryHomeDataState()
+
+    expect(
+      secondModifiedState.demoVersion,
+    ).toBe(
+      firstRestoredState.demoVersion,
+    )
+
+    await openResetConfirmation(user)
+
+    expect(
+      getInventoryHomeDataState(),
+    ).toEqual(secondModifiedState)
+
+    await confirmResetConfirmation(user)
+
+    expectResetDialogClosed()
+
+    const secondRestoredState =
+      getInventoryHomeDataState()
+
+    expect(
+      secondRestoredState,
+    ).toEqual({
+      ...initialState,
+      demoVersion:
+        initialState.demoVersion + 2,
+    })
+
+    expect(
+      secondRestoredState.demoVersion,
+    ).toBe(
+      firstRestoredState.demoVersion + 1,
+    )
+
+    expect(
+      getResetTestMilkStock(),
+    ).toBe(1)
+
+    expect(
+      secondRestoredState.homeId,
+    ).toBe(initialState.homeId)
+  })
+})
