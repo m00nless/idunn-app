@@ -3785,3 +3785,520 @@ describe('InventoryPage confirmed movement integrity', () => {
     )
   })
 })
+
+
+/* =========================================
+   BLOCK D.3.1
+   STOCK HISTORY OPENING AND RENDERING
+   ========================================= */
+
+/* =========================================
+   STOCK HISTORY HELPERS
+   ========================================= */
+
+function getHistoryDialog() {
+  return screen.getByRole('dialog', {
+    name: 'Historial de movimientos',
+  })
+}
+
+async function openHistoryDialog(
+  user: TestUser,
+  productName = MILK_PRODUCT_NAME,
+) {
+  const card = getProductCard(productName)
+
+  await user.click(
+    within(card).getByRole('button', {
+      name: `Opciones de ${productName}`,
+    }),
+  )
+
+  const operations = within(card).getByRole(
+    'group',
+    {
+      name: `Operaciones de ${productName}`,
+    },
+  )
+
+  await user.click(
+    within(operations).getByRole('button', {
+      name: 'Ver historial',
+    }),
+  )
+
+  return getHistoryDialog()
+}
+
+function getHistoryRegion(
+  productName = MILK_PRODUCT_NAME,
+) {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('region', {
+    name: productName,
+  })
+}
+
+function getHistoryList() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('list', {
+    name: 'Historial cronológico de existencias',
+  })
+}
+
+function getHistoryRows() {
+  return within(
+    getHistoryList(),
+  ).getAllByRole('listitem')
+}
+
+function getHistoryCount() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('status')
+}
+
+function getHistoryCloseButton() {
+  return within(
+    getHistoryDialog(),
+  ).getByRole('button', {
+    name: 'Cerrar historial',
+  })
+}
+
+function getHistoryDefinition(
+  container: HTMLElement,
+  label: string,
+) {
+  const term = within(container).getByText(
+    label,
+    {
+      exact: true,
+      selector: 'dt',
+    },
+  )
+
+  const value = term.nextElementSibling
+
+  if (!value || value.tagName !== 'DD') {
+    throw new Error(
+      `History definition not found: ${label}`,
+    )
+  }
+
+  return value
+}
+
+/* =========================================
+   HISTORY OPENING AND PRODUCT IDENTITY
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage history opening', () => {
+  it('should open the stock history from the product contextual menu', async () => {
+    const { user } = renderStockPage()
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryDialog(),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDialog(),
+    ).toHaveAccessibleName(
+      'Historial de movimientos',
+    )
+  })
+
+  it('should display the selected product identity', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    const region = getHistoryRegion()
+
+    expect(region).toBeInTheDocument()
+
+    expect(
+      within(region).getByRole('heading', {
+        name: MILK_PRODUCT_NAME,
+        level: 3,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('should display the category and storage location of the selected product', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).getByText('Lácteos · Nevera', {
+        exact: true,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('should display the current stock of the selected product', async () => {
+    const { user } = renderStockPage(
+      createStockFixture(5),
+    )
+
+    await openHistoryDialog(user)
+
+    const currentLabel = within(
+      getHistoryRegion(),
+    ).getByText('Existencias actuales', {
+      exact: true,
+    })
+
+    const currentValue =
+      currentLabel.nextElementSibling
+
+    expect(currentValue).not.toBeNull()
+
+    expect(currentValue).toHaveTextContent(
+      /^5\s*L$/,
+    )
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(5)
+  })
+})
+
+/* =========================================
+   INITIAL MOVEMENT RENDERING
+   4 TESTS
+   ========================================= */
+
+describe('InventoryPage history initial rendering', () => {
+  it('should render the initial movement in the chronological history list', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).getByRole('heading', {
+        name: 'Movimientos registrados',
+        level: 4,
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryList(),
+    ).toBeInTheDocument()
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      within(rows[0]!).getByText(
+        'Stock inicial',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 1$/)
+  })
+
+  it('should display the signed quantity of the initial movement', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      within(rows[0]!).getByText(
+        /^\+\s*1\s*L$/,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should display the resulting stock of the initial movement', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      getHistoryDefinition(
+        rows[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^1\s*L$/)
+  })
+
+  it('should display the movement timestamp and unregistered user information', async () => {
+    const { user } = renderStockPage()
+
+    const initialMovement =
+      getProductMovements()[0]
+
+    expect(initialMovement).toBeDefined()
+
+    await openHistoryDialog(user)
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    const row = rows[0]!
+
+    const time = row.querySelector('time')
+
+    expect(time).toBeInTheDocument()
+
+    expect(time).toHaveAttribute(
+      'datetime',
+      initialMovement!.createdAt,
+    )
+
+    expect(time?.textContent?.trim())
+      .not.toBe('')
+
+    expect(time).not.toHaveTextContent(
+      'Fecha no disponible',
+    )
+
+    expect(
+      within(row).getByText(
+        'Usuario no registrado',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+  })
+})
+
+/* =========================================
+   HISTORY PRODUCT ISOLATION
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage history product isolation', () => {
+  it('should display only movements belonging to the selected inventory product', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    // Register a movement for another product.
+
+    await increaseStock(
+      user,
+      EGGS_PRODUCT_NAME,
+    )
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(1)
+
+    expect(
+      getProductMovements(
+        EGGS_PRODUCT_ID,
+      ),
+    ).toHaveLength(2)
+
+    // Open the milk history.
+
+    await openHistoryDialog(
+      user,
+      MILK_PRODUCT_NAME,
+    )
+
+    const rows = getHistoryRows()
+
+    expect(rows).toHaveLength(1)
+
+    expect(
+      getHistoryCount(),
+    ).toHaveTextContent(/^1 de 1$/)
+
+    expect(
+      within(rows[0]!).getByText(
+        'Stock inicial',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryList(),
+      ).queryByText(
+        'Movimiento manual',
+        { exact: true },
+      ),
+    ).not.toBeInTheDocument()
+  })
+
+  it('should display independent histories when switching between inventory products', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(
+      user,
+      MILK_PRODUCT_NAME,
+    )
+
+    expect(
+      getHistoryRegion(
+        MILK_PRODUCT_NAME,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHistoryDefinition(
+        getHistoryRows()[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^1\s*L$/)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    await openHistoryDialog(
+      user,
+      EGGS_PRODUCT_NAME,
+    )
+
+    expect(
+      getHistoryRegion(
+        EGGS_PRODUCT_NAME,
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryDialog(),
+      ).queryByRole('region', {
+        name: MILK_PRODUCT_NAME,
+      }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      getHistoryRows(),
+    ).toHaveLength(1)
+
+    expect(
+      getHistoryDefinition(
+        getHistoryRows()[0]!,
+        'Stock resultante',
+      ),
+    ).toHaveTextContent(/^2\s*ud\.$/)
+  })
+})
+
+/* =========================================
+   HISTORY CLOSING AND STATE PRESERVATION
+   2 TESTS
+   ========================================= */
+
+describe('InventoryPage history closing and preservation', () => {
+  it('should close the history and preserve the inventory page', async () => {
+    const { user } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    expect(
+      getHistoryCloseButton(),
+    ).toBeEnabled()
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      screen.queryByRole('dialog'),
+    ).not.toBeInTheDocument()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Mi despensa',
+      }),
+    ).toBeInTheDocument()
+
+    expect(
+      getProductCard(),
+    ).toBeInTheDocument()
+
+    expect(
+      getInventoryProduct().stock,
+    ).toBe(1)
+  })
+
+  it('should preserve the complete shared state when consulting the read-only history', async () => {
+    const {
+      user,
+      initialState,
+    } = renderStockPage()
+
+    await openHistoryDialog(user)
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).getByText(
+        'Historial de solo lectura',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getHistoryRegion(),
+      ).getByText(
+        'Los movimientos registrados no se modifican desde esta pantalla.',
+        { exact: true },
+      ),
+    ).toBeInTheDocument()
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    await openHistoryDialog(
+      user,
+      EGGS_PRODUCT_NAME,
+    )
+
+    await user.click(
+      getHistoryCloseButton(),
+    )
+
+    expect(
+      getHomeDataState(),
+    ).toEqual(initialState)
+
+    expect(
+      getNewMovements(initialState),
+    ).toHaveLength(0)
+  })
+})
