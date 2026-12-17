@@ -5720,3 +5720,510 @@ describe('AppRouter inventory local filter lifecycle', () => {
     expectNavigationModifiedInventory()
   }, 30000)
 })
+
+/* =========================================
+   BLOCK 6.4.5.B
+   LOCAL PRESENTATION LIFECYCLE
+   ========================================= */
+
+/* =========================================
+   PRESENTATION TEST TYPES
+   ========================================= */
+
+type NavigationInventorySortMode =
+  | 'priority'
+  | 'name'
+  | 'name-desc'
+  | 'stock'
+  | 'stock-desc'
+  | 'updated'
+
+type NavigationInventoryViewMode =
+  | 'grid'
+  | 'list'
+
+/* =========================================
+   EXPECTED PRODUCT ORDERS
+   ========================================= */
+
+const NAVIGATION_PRIORITY_ORDER = [
+  'Arroz',
+  'Yogur natural',
+  'Huevos',
+  'Leche entera',
+  'Tomates',
+  'Leche semidesnatada',
+  'Manzanas',
+] as const
+
+const NAVIGATION_ALPHABETICAL_ORDER = [
+  'Arroz',
+  'Huevos',
+  'Leche entera',
+  'Leche semidesnatada',
+  'Manzanas',
+  'Tomates',
+  'Yogur natural',
+] as const
+
+const NAVIGATION_REVERSE_ALPHABETICAL_ORDER = [
+  ...NAVIGATION_ALPHABETICAL_ORDER,
+].reverse()
+
+/* =========================================
+   PRESENTATION CONTROL HELPERS
+   ========================================= */
+
+function getNavigationInventorySortControl() {
+  return screen.getByRole('combobox', {
+    name: 'Ordenar por',
+  })
+}
+
+function getNavigationInventoryViewGroup() {
+  return screen.getByRole('group', {
+    name: 'Modo de visualización',
+  })
+}
+
+function getNavigationInventoryViewButton(
+  mode: NavigationInventoryViewMode,
+) {
+  return within(
+    getNavigationInventoryViewGroup(),
+  ).getByRole('button', {
+    name:
+      mode === 'grid'
+        ? 'Vista cuadrícula'
+        : 'Vista lista',
+  })
+}
+
+function getNavigationPresentationProductList() {
+  return screen.getByRole('list', {
+    name: 'Productos de la despensa',
+  })
+}
+
+/* =========================================
+   PRESENTATION MUTATION HELPERS
+   ========================================= */
+
+async function selectNavigationInventorySort(
+  user: RouterTestUser,
+  mode: NavigationInventorySortMode,
+) {
+  const select =
+    getNavigationInventorySortControl()
+
+  expect(select).toBeEnabled()
+
+  await user.selectOptions(
+    select,
+    mode,
+  )
+
+  expect(select).toHaveValue(mode)
+}
+
+async function selectNavigationInventoryView(
+  user: RouterTestUser,
+  mode: NavigationInventoryViewMode,
+) {
+  await user.click(
+    getNavigationInventoryViewButton(
+      mode,
+    ),
+  )
+
+  expectNavigationInventoryView(mode)
+}
+
+/* =========================================
+   PRESENTATION ASSERTION HELPERS
+   ========================================= */
+
+function expectNavigationInventoryView(
+  mode: NavigationInventoryViewMode,
+) {
+  const oppositeMode =
+    mode === 'grid'
+      ? 'list'
+      : 'grid'
+
+  expect(
+    getNavigationInventoryViewButton(
+      mode,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    getNavigationInventoryViewButton(
+      oppositeMode,
+    ),
+  ).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+
+  const productList =
+    getNavigationPresentationProductList()
+
+  expect(productList).toHaveClass(
+    `inventory-list__products--${mode}`,
+  )
+
+  expect(productList).not.toHaveClass(
+    `inventory-list__products--${oppositeMode}`,
+  )
+}
+
+function expectNavigationInventoryProductOrder(
+  expectedNames: readonly string[],
+) {
+  const products = within(
+    getNavigationPresentationProductList(),
+  ).getAllByRole('article')
+
+  expect(products).toHaveLength(
+    expectedNames.length,
+  )
+
+  expectedNames.forEach(
+    (name, index) => {
+      expect(
+        products[index],
+      ).toHaveAccessibleName(name)
+    },
+  )
+}
+
+function expectNavigationDefaultPresentation() {
+  expectInventoryPage()
+
+  expect(
+    getNavigationInventorySortControl(),
+  ).toHaveValue('priority')
+
+  expectNavigationInventoryView(
+    'grid',
+  )
+}
+
+/* =========================================
+   LOCAL PRESENTATION LIFECYCLE TESTS
+   4 TESTS
+   ========================================= */
+
+describe('AppRouter inventory local presentation lifecycle', () => {
+  /* =======================================
+     NAV-LC07
+     SORT MODE RESET
+     ======================================= */
+
+  it('should restore the default inventory sort order after navigating to the dashboard', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    await selectNavigationInventorySort(
+      user,
+      'name',
+    )
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_ALPHABETICAL_ORDER,
+    )
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectInventoryPageAbsent()
+
+    expect(
+      screen.queryByRole('combobox', {
+        name: 'Ordenar por',
+      }),
+    ).not.toBeInTheDocument()
+
+    await navigateFromHomeSidebar(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    expectNavigationInitialInventory()
+  })
+
+  /* =======================================
+     NAV-LC08
+     VIEW MODE RESET
+     ======================================= */
+
+  it('should restore the default grid view after navigating to shopping', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationDefaultPresentation()
+
+    await selectNavigationInventoryView(
+      user,
+      'list',
+    )
+
+    expectNavigationInventoryView(
+      'list',
+    )
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    await navigateFromBottom(
+      user,
+      'shopping',
+    )
+
+    expectInventoryPageAbsent()
+
+    expect(
+      screen.queryByRole('group', {
+        name: 'Modo de visualización',
+      }),
+    ).not.toBeInTheDocument()
+
+    await navigateFromBottom(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    expectNavigationInitialInventory()
+  })
+
+  /* =======================================
+     NAV-LC09
+     COMBINED LOCAL STATE RESET
+     ======================================= */
+
+  it('should reset filters, sort mode and view mode together across navigation and browser history', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+
+    await selectNavigationInventorySort(
+      user,
+      'name-desc',
+    )
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_REVERSE_ALPHABETICAL_ORDER,
+    )
+
+    await selectNavigationInventoryView(
+      user,
+      'list',
+    )
+
+    await applyNavigationCombinedFilters(
+      user,
+    )
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+    ])
+
+    expect(
+      getNavigationInventorySortControl(),
+    ).toHaveValue('name-desc')
+
+    expectNavigationInventoryView(
+      'list',
+    )
+
+    await navigateThroughHomeModules(user)
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    await selectNavigationInventorySort(
+      user,
+      'stock-desc',
+    )
+
+    await selectNavigationInventoryView(
+      user,
+      'list',
+    )
+
+    await applyNavigationCombinedFilters(
+      user,
+    )
+
+    expectNavigationVisibleProducts([
+      'Leche entera',
+    ])
+
+    expect(
+      getNavigationInventorySortControl(),
+    ).toHaveValue('stock-desc')
+
+    expectNavigationInventoryView(
+      'list',
+    )
+
+    await navigateFromHomeSidebar(
+      user,
+      'dashboard',
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateBack(
+      INVENTORY_PATH,
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInventoryProductOrder(
+      NAVIGATION_PRIORITY_ORDER,
+    )
+
+    await navigateForward(
+      HOME_PATH,
+    )
+
+    expectInventoryPageAbsent()
+
+    await navigateFromBottom(
+      user,
+      'inventory',
+    )
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationInitialInventory()
+  })
+
+  /* =======================================
+     NAV-LC10
+     PRESENTATION RESET WITHOUT DATA LOSS
+     ======================================= */
+
+  it('should reset local presentation preferences without losing shared inventory data or history', async () => {
+    const { user } =
+      renderAppRouter({
+        initialEntries: [
+          INVENTORY_PATH,
+        ],
+      })
+
+    await createNavigationModifiedInventory(
+      user,
+    )
+
+    expectNavigationModifiedInventory()
+
+    const historiesBefore =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    await selectNavigationInventorySort(
+      user,
+      'name',
+    )
+
+    await selectNavigationInventoryView(
+      user,
+      'list',
+    )
+
+    expectNavigationInventoryProductOrder([
+      'Arroz',
+      'Café molido',
+      'Huevos',
+      'Leche entera',
+      'Leche semidesnatada',
+      'Manzanas',
+      'Pan integral',
+      'Tomates',
+      'Yogur natural',
+    ])
+
+    await navigateThroughHomeModules(user)
+
+    expectNavigationDefaultPresentation()
+
+    expectNavigationDefaultFilters()
+
+    expectNavigationModifiedInventory()
+
+    expectNavigationInventoryProductOrder([
+      'Arroz',
+      'Yogur natural',
+      'Huevos',
+      'Leche entera',
+      'Tomates',
+      'Café molido',
+      'Leche semidesnatada',
+      'Manzanas',
+      'Pan integral',
+    ])
+
+    const historiesAfter =
+      await readNavigationModifiedHistories(
+        user,
+      )
+
+    expect(historiesAfter).toEqual(
+      historiesBefore,
+    )
+
+    expectNavigationDefaultPresentation()
+  }, 30000)
+})
